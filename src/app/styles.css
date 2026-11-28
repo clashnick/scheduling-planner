@@ -7,14 +7,13 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
+/* dark theme: <html data-theme="dark">, set by src/app/theme.ts (follows the phone until the user picks) */
+:root[data-theme="dark"] {
     --bg: #0e171d; --surface: #15222b; --surface-2: #1b2b35; --fg: #e5edf2; --muted: #93a5b2; --line: #273945;
     --accent: #43c9bf; --accent-ink: #05201e; --ok: #6fcf7e; --warn: #f0a54a; --bad: #ff7a8f; --y: #f2c744; --p: #c58cf0;
     --rs: #2fb86a; --re: #ff8a2b;
     --g0: #43c9bf; --g1: #8f94f2; --g2: #ff7a96; --g3: #6aa9f0; --g4: #d2a06a; --g5: #a6cf5a;
     color-scheme: dark;
-  }
 }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
@@ -251,8 +250,6 @@ textarea { resize: vertical; min-height: 72px; }
 }
 @media (prefers-reduced-motion: reduce) { .task.flash { animation: none; } }
 
-/* dark mode: deepen identity colours so white text on them stays readable (kept last so it wins) */
-@media (prefers-color-scheme: dark) {
-  .goal { --head: color-mix(in srgb, var(--c) 50%, #000); }
-  .appbar.tinted { background: color-mix(in srgb, var(--c) 50%, #000); }
-}
+/* dark theme: deepen identity colours so white text on them stays readable (kept last so it wins) */
+[data-theme="dark"] .goal { --head: color-mix(in srgb, var(--c) 50%, #000); }
+[data-theme="dark"] .appbar.tinted { background: color-mix(in srgb, var(--c) 50%, #000); }

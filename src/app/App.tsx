@@ -10,6 +10,7 @@ import { GoalPage } from '../modules/planner/GoalPage';
 import { GoalsPage } from '../modules/planner/GoalsPage';
 import { usePlanner } from '../modules/planner/usePlanner';
 import { goBack } from './nav';
+import { useTheme } from './theme';
 import { TopBar } from './TopBar';
 import { href, useHashRoute } from './useHashRoute';
 import { useToday } from './useToday';
@@ -19,6 +20,7 @@ const repo = createLocalPlannerRepository();
 export function App() {
   const route = useHashRoute();
   const today = useToday();
+  const { theme, toggle: toggleTheme } = useTheme();
   const { goals, saveState, update, updateGoal } = usePlanner(repo);
   const calendar = useMemo(() => plannerCalendarData(goals ?? [], today), [goals, today]);
 
@@ -51,7 +53,7 @@ export function App() {
       ) : route.name === 'alarm-test' ? (
         <TopBar back title="Сэрүүлэг тест" />
       ) : (
-        <TopBar title="Зорилгын төлөвлөгөө" tab={route.name === 'calendar' ? 'calendar' : 'goals'} saving={saving} />
+        <TopBar title="Зорилгын төлөвлөгөө" tab={route.name === 'calendar' ? 'calendar' : 'goals'} saving={saving} theme={theme} onToggleTheme={toggleTheme} />
       )}
       <main className="wrap">
         {goals === null ? (
