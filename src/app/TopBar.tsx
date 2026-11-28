@@ -13,6 +13,10 @@ type Props = {
   color?: string;
   theme?: 'light' | 'dark';
   onToggleTheme?: () => void;
+  /** Small line above the title, e.g. the goal a task belongs to. */
+  subtitle?: string;
+  /** Extra buttons on the right (e.g. the tree button). */
+  actions?: ReactNode;
 };
 
 const BackIcon = () => (
@@ -32,13 +36,16 @@ const MoonIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
 );
 
-export function TopBar({ title, back, tab, saving = 'ok', color, theme, onToggleTheme }: Props) {
+export function TopBar({ title, back, tab, saving = 'ok', color, theme, onToggleTheme, subtitle, actions }: Props) {
   return (
     <header className={color ? 'appbar tinted' : 'appbar'} style={color ? ({ '--c': color } as React.CSSProperties) : undefined}>
       <div className="appbar-row">
         {back && <button className="icon-btn" aria-label="Буцах" onClick={goBack}><BackIcon /></button>}
-        <div className="appbar-title">{title}</div>
+        <div className="appbar-title">
+          {subtitle ? <div className="two-line"><small className="ellipsis">{subtitle}</small><span className="ellipsis">{title}</span></div> : title}
+        </div>
         {saving !== 'ok' && <span className="save-dot" data-state={saving} title={saving === 'error' ? 'Хадгалж чадсангүй' : 'Хадгалж байна…'} />}
+        {actions}
         {onToggleTheme && (
           <button className="icon-btn" onClick={onToggleTheme}
             aria-label={theme === 'dark' ? 'Цайвар горим' : 'Бараан горим'} title={theme === 'dark' ? 'Цайвар горим' : 'Бараан горим'}>
@@ -56,3 +63,23 @@ export function TopBar({ title, back, tab, saving = 'ok', color, theme, onToggle
     </header>
   );
 }
+
+export const TreeIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="9" y="3" width="6" height="5" rx="1.5" /><rect x="3" y="16" width="6" height="5" rx="1.5" /><rect x="15" y="16" width="6" height="5" rx="1.5" />
+    <path d="M12 8v4M6 16v-4h12v4" />
+  </svg>
+);
+
+export const CardTreeIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="3" width="9" height="5" rx="1.5" /><rect x="10" y="10" width="11" height="4.5" rx="1.5" /><rect x="10" y="16.5" width="11" height="4.5" rx="1.5" />
+    <path d="M6 8v4.5a2 2 0 0 0 2 2h2M6 12v4.8a2 2 0 0 0 2 2h2" />
+  </svg>
+);
+
+export const ListIcon = () => (
+  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="4" width="18" height="5" rx="1.5" /><rect x="3" y="11" width="18" height="5" rx="1.5" /><path d="M3 19.5h18" />
+  </svg>
+);

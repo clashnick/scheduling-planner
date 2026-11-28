@@ -26,3 +26,21 @@ export function extendDeadline(
     },
   };
 }
+
+export type EditDatesError = 'invalid_date' | 'end_before_start';
+
+/**
+ * Correct a goal's or task's dates in any direction (earlier, later, shorter).
+ * Unlike extendDeadline this needs no reason and writes no history: it is for
+ * fixing a wrong entry, not for being late.
+ */
+export function editDates<T extends { start: ISODate }>(
+  item: T,
+  start: ISODate,
+  end: ISODate,
+  endKey: 'end' | 'deadline',
+): Result<T, EditDatesError> {
+  if (!isISODate(start) || !isISODate(end)) return { ok: false, error: 'invalid_date' };
+  if (end < start) return { ok: false, error: 'end_before_start' };
+  return { ok: true, value: { ...item, start, [endKey]: end } };
+}

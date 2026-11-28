@@ -33,6 +33,68 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--fo
 .appbar.tinted .icon-btn { color: #fff; }
 .appbar.tinted .icon-btn:hover, .appbar.tinted .icon-btn:active { background: rgb(255 255 255 / 0.15); }
 .gh-card { background: color-mix(in srgb, var(--c) 7%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 30%, var(--line)); border-radius: 14px; padding: 16px; }
+.two-line { display: grid; min-width: 0; line-height: 1.2; }
+.two-line small { font-size: 12px; font-weight: 600; opacity: 0.8; }
+.icon-btn.on { background: rgb(255 255 255 / 0.22); }
+.view-switch { display: flex; gap: 2px; background: rgb(0 0 0 / 0.15); border-radius: 999px; padding: 2px; }
+.view-switch .icon-btn { width: 40px; height: 40px; }
+.view-switch .icon-btn.on { background: rgb(255 255 255 / 0.28); }
+.task-open { display: grid; gap: 8px; color: inherit; text-decoration: none; margin: -4px -6px; padding: 4px 6px; border-radius: 8px; }
+.task-open:active { background: var(--surface-2); }
+.subrow { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted);
+  border-top: 1px dashed var(--line); padding-top: 8px; }
+.subrow b { color: var(--fg); }
+.subrow > span:last-child { font-size: 20px; line-height: 1; color: var(--c, var(--muted)); }
+/* card tree */
+.ctree-root { display: grid; gap: 6px; background: color-mix(in srgb, var(--c) 82%, #000); color: #fff; border-radius: 14px;
+  padding: 14px 16px; text-decoration: none; margin-bottom: 6px; }
+.ctree-root b { font-size: 17px; }
+.ctree-root .tl-labels { color: rgb(255 255 255 / 0.85); }
+.ctree-root .tl-now { border-color: #fff; background: color-mix(in srgb, var(--c) 82%, #000); }
+.ctree-sum { font-size: 12px; opacity: 0.9; }
+.cbranch { list-style: none; margin: 0; padding: 0 0 0 14px; }
+.cbranch > li { position: relative; padding: 8px 0 0 18px; }
+.cbranch { --branch: var(--c); }
+.cbranch > li::before { content: ""; position: absolute; left: 0; top: 0; width: 18px; height: 34px;
+  border-left: 3px solid var(--branch); border-bottom: 3px solid var(--branch); border-bottom-left-radius: 12px; }
+.cbranch > li:not(:last-child)::after { content: ""; position: absolute; left: 0; top: 28px; bottom: 0; border-left: 3px solid var(--branch); }
+.cnode { position: relative; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--c); border-radius: 12px; padding: 8px 10px; display: grid; gap: 6px; }
+/* the joint where a branch line meets its card */
+.cnode::before { content: ""; position: absolute; left: -9px; top: 18px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--c); border: 3px solid var(--bg); }
+.cnode.st-done { background: var(--surface-2); }
+.cnode.st-done .cnode-name { text-decoration: line-through; color: var(--muted); }
+.cnode.st-soon { border-color: var(--y); border-left-color: var(--c); }
+.cnode.st-late { border-color: var(--bad); border-left-color: var(--c); }
+.cnode-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cnode-row.sub { font-size: 12px; color: var(--muted); }
+.cnode-name { flex: 1; min-width: 0; font-weight: 700; color: var(--fg); text-decoration: none; overflow-wrap: anywhere; }
+.cnode-tgl { width: 30px; height: 30px; font-size: 14px; }
+.cnode-bar { flex: 1; height: 5px; border-radius: 3px; background: var(--line); overflow: hidden; min-width: 40px; }
+.cnode-bar b { display: block; height: 100%; background: var(--c); }
+.ck { appearance: none; width: 22px; height: 22px; flex: none; border-radius: 7px; border: 2px solid var(--muted); background: transparent;
+  color: #fff; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
+.ck.on { background: var(--ok); border-color: var(--ok); }
+
+/* branch diagram */
+.map-tools { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.map-scroll { overflow: auto; background: color-mix(in srgb, var(--c) 5%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c) 25%, var(--line));
+  border-radius: 14px; -webkit-overflow-scrolling: touch; }
+.map-scroll svg { display: block; margin: 0 auto; }
+.map-edge { fill: none; stroke: color-mix(in srgb, var(--c) 80%, transparent); stroke-width: 3; stroke-linecap: round; }
+.map-joint { fill: var(--c); stroke: var(--surface); stroke-width: 2.5; }
+.map-root { fill: color-mix(in srgb, var(--c) 82%, #000); }
+.map-node { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+.map-node.st-soon { stroke: var(--y); stroke-width: 2; }
+.map-node.st-late { stroke: var(--bad); stroke-width: 2; }
+.map-node.st-done { fill: color-mix(in srgb, var(--ok) 12%, var(--surface)); stroke: var(--ok); }
+.map-card { height: 100%; display: grid; align-content: center; gap: 3px; padding: 6px 9px; font-size: 11px; color: var(--muted); }
+.map-card b { font-size: 12.5px; color: var(--fg); line-height: 1.2; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.map-card.root b { color: #fff; font-size: 13px; }
+.map-card.st-done b { color: var(--ok); }
+.map-range { height: 5px; border-radius: 3px; background: linear-gradient(90deg, var(--rs), var(--re)); }
+[data-theme="dark"] .ctree-root, [data-theme="dark"] .ctree-root .tl-now { background: color-mix(in srgb, var(--c) 50%, #000); }
+[data-theme="dark"] .map-root { fill: color-mix(in srgb, var(--c) 50%, #000); }
 .save-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); margin-right: 6px; }
 .save-dot[data-state="error"] { background: var(--bad); }
 .appbar-tabs { max-width: 1080px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; }

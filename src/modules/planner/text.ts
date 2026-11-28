@@ -5,6 +5,7 @@ export const errorText: Record<string, string> = {
   invalid_date: 'Огноо буруу байна.',
   end_not_later: 'Шинэ дуусах огноо одоогийнхоос хойно байх ёстой.',
   reason_required: 'Шалтгаанаа бичнэ үү.',
+  end_before_start: 'Дуусах өдөр эхлэх өдрөөс өмнө байж болохгүй.',
   deadline_not_later: 'Шинэ хугацаа одоогийн дуусах хугацаанаас хойно байх ёстой.',
 };
 

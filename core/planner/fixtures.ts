@@ -1,7 +1,7 @@
 import type { Goal, Task } from './types';
 
 export function task(p: Partial<Task> & Pick<Task, 'id' | 'start' | 'end'>): Task {
-  return { name: p.id, detail: '', createdOn: p.start, done: false, doneOn: null, budget: 0, history: [], ...p };
+  return { name: p.id, detail: '', createdOn: p.start, done: false, doneOn: null, budget: 0, history: [], tasks: [], ...p };
 }
 
 export function goal(p: Partial<Goal> & Pick<Goal, 'tasks'>): Goal {

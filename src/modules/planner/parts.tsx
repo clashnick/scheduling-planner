@@ -1,4 +1,4 @@
-import { budgetRollup, formatMoney, taskState, type Goal, type GoalStats, type Task } from '../../../core/planner';
+import { budgetRollup, formatMoney, taskState, type Container, type Goal, type GoalStats, type Task } from '../../../core/planner';
 import { days } from './text';
 
 export function DeadlineChip({ stats, complete }: { stats: GoalStats; complete: boolean }) {
@@ -26,15 +26,15 @@ export function ProgressBar({ percent }: { percent: number }) {
   );
 }
 
-export function BudgetBar({ goal }: { goal: Goal }) {
+export function BudgetBar({ goal, label = 'Төсөв (ажлуудын нийлбэр / нийт)' }: { goal: Pick<Container, 'tasks' | 'budget'>; label?: string }) {
   const b = budgetRollup(goal);
   return (
     <div className={b.over ? 'budget over' : 'budget'}>
       <div className="b-top">
-        <span>Төсөв (ажлуудын нийлбэр / нийт)</span>
+        <span>{label}</span>
         <b>{formatMoney(b.planned)} / {b.cap ? formatMoney(b.cap) : '—'} ₮</b>
       </div>
-      {b.cap ? <ProgressBar percent={b.percent} /> : <div className="subtle">Зорилгын нийт төсөв тавиагүй байна</div>}
+      {b.cap ? <ProgressBar percent={b.percent} /> : <div className="subtle">Нийт төсөв тавиагүй байна</div>}
       {b.over && <div className="subtle" style={{ color: 'var(--bad)' }}>Ажлуудын төсөв нийт төсвөөс {formatMoney(b.overBy)} ₮-өөр хэтэрсэн</div>}
     </div>
   );

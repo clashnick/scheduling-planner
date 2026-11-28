@@ -40,7 +40,15 @@ export type Task = {
   /** Budget in whole tugriks. 0 = not set. */
   budget: number;
   history: TaskHistoryEntry[];
+  /** Subtasks. A task works like a small goal: its own tasks, timeline and budget. */
+  tasks: Task[];
 };
+
+/**
+ * Anything that holds tasks: a goal, or a task holding subtasks.
+ * For a task, `deadline` is its end date.
+ */
+export type Container = { tasks: Task[]; deadline: ISODate; budget: number };
 
 export type GoalExtension = {
   on: ISODate;

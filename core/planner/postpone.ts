@@ -1,5 +1,6 @@
 import { addDays, diffDays, isISODate } from './dates';
-import type { Goal, ISODate, Result, Task } from './types';
+import { shiftTree } from './tree';
+import type { Container, ISODate, Result, Task } from './types';
 
 export type Shift = {
   taskId: string;
@@ -32,7 +33,7 @@ export type PostponeError =
  * current end moves by the same number of days.
  */
 export function planPostpone(
-  goal: Goal,
+  goal: Pick<Container, 'tasks' | 'deadline'>,
   taskId: string,
   newEnd: ISODate,
   cascade: boolean,
@@ -76,13 +77,16 @@ export function planPostpone(
   };
 }
 
-/** Apply a plan and record history. Returns a new goal; the input is never mutated. */
-export function applyPostpone(
-  goal: Goal,
+/**
+ * Apply a plan and record history. Returns a new container (goal or parent task);
+ * the input is never mutated. Shifted tasks take their unfinished subtasks with them.
+ */
+export function applyPostpone<C extends Pick<Container, 'tasks'>>(
+  goal: C,
   plan: PostponePlan,
   reason: string,
   today: ISODate,
-): Result<Goal, 'reason_required' | 'task_not_found'> {
+): Result<C, 'reason_required' | 'task_not_found'> {
   const why = reason.trim();
   if (!why) return { ok: false, error: 'reason_required' };
   if (!goal.tasks.some((t) => t.id === plan.taskId)) return { ok: false, error: 'task_not_found' };
@@ -105,6 +109,7 @@ export function applyPostpone(
       ...t,
       start: s.to.start,
       end: s.to.end,
+      tasks: shiftTree(t.tasks, plan.delta),
       history: [
         ...t.history,
         {

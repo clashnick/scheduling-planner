@@ -1,4 +1,4 @@
-import type { Goal } from './types';
+import type { Container } from './types';
 
 export type BudgetRollup = {
   /** Sum of all task budgets. */
@@ -11,7 +11,7 @@ export type BudgetRollup = {
   percent: number;
 };
 
-export function budgetRollup(goal: Goal): BudgetRollup {
+export function budgetRollup(goal: Pick<Container, 'tasks' | 'budget'>): BudgetRollup {
   const planned = goal.tasks.reduce((sum, t) => sum + t.budget, 0);
   const cap = goal.budget;
   const over = cap > 0 && planned > cap;

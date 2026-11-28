@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import {
   addDays, applyPostpone, diffDays, extendDeadline, isISODate, parseMoney, planPostpone,
-  type Goal, type Task,
+  editDates, type Container, type Goal, type Task,
 } from '../../../core/planner';
 import { ColorSwatches } from './ColorSwatches';
 import { RangePicker, type RangeValue } from './RangePicker';
@@ -39,12 +39,19 @@ export function GoalForm({ today, defaultColor, onCreate, onCancel }: { today: s
   );
 }
 
-export function TaskForm({ goal, today, onCreate, onCancel }: { goal: Goal; today: string; onCreate: (t: Pick<Task, 'name' | 'detail' | 'start' | 'end' | 'budget'>) => void; onCancel: Done }) {
-  const lastEnd = goal.tasks.reduce((m, t) => (t.end > m ? t.end : m), '');
-  const first = lastEnd && addDays(lastEnd, 1) > today ? addDays(lastEnd, 1) : today;
+export type NewTask = Pick<Task, 'name' | 'detail' | 'start' | 'end' | 'budget'>;
+
+/** New task (or subtask). Suggests starting the day after the last sibling ends. */
+export function TaskForm({ siblings, parentStart, parentEnd, today, onCreate, onCancel }: { siblings: Task[]; parentStart: string; parentEnd: string; today: string; onCreate: (t: NewTask) => void; onCancel: Done }) {
+  // suggest: day after the last sibling, not before today or the parent's start, never past the parent's end
+  const lastEnd = siblings.reduce((m, t) => (t.end > m ? t.end : m), '');
+  const floor = parentStart > today ? parentStart : today;
+  let first = lastEnd && addDays(lastEnd, 1) > floor ? addDays(lastEnd, 1) : floor;
+  if (first > parentEnd) first = parentEnd < parentStart ? parentStart : parentEnd;
+  const suggestedEnd = addDays(first, 2) > parentEnd && parentEnd >= first ? parentEnd : addDays(first, 2);
   const [name, setName] = useState('');
   const [detail, setDetail] = useState('');
-  const [range, setRange] = useState<RangeValue>({ mode: 'range', start: first, end: addDays(first, 2) });
+  const [range, setRange] = useState<RangeValue>({ mode: 'range', start: first, end: suggestedEnd });
   const [budget, setBudget] = useState('');
   const [err, setErr] = useState('');
   const submit = (e: FormEvent) => {
@@ -70,7 +77,8 @@ export function TaskForm({ goal, today, onCreate, onCancel }: { goal: Goal; toda
   );
 }
 
-export function PostponeForm({ goal, task, today, onDone, onCancel }: { goal: Goal; task: Task; today: string; onDone: (g: Goal) => void; onCancel: Done }) {
+/** Postpone a task among its siblings. `goal` is whatever holds them: the goal, or the parent task. */
+export function PostponeForm({ goal, task, today, onDone, onCancel }: { goal: Container; task: Task; today: string; onDone: (tasks: Task[]) => void; onCancel: Done }) {
   const [end, setEnd] = useState(addDays(task.end, 1));
   const [reason, setReason] = useState('');
   const [cascade, setCascade] = useState(true);
@@ -82,7 +90,7 @@ export function PostponeForm({ goal, task, today, onDone, onCancel }: { goal: Go
     if (!plan.ok) return setErr(errorText[plan.error] ?? plan.error);
     const r = applyPostpone(goal, plan.value, reason, today);
     if (!r.ok) return setErr(errorText[r.error] ?? r.error);
-    onDone(r.value);
+    onDone(r.value.tasks);
   };
   return (
     <form className="pp" onSubmit={submit}>
@@ -134,6 +142,30 @@ export function ExtendForm({ goal, today, onDone, onCancel }: { goal: Goal; toda
         <textarea id="ext-reason" autoFocus maxLength={500} placeholder="Яагаад зорилгын хугацааг сунгаж байна вэ?" value={reason} onChange={(e) => setReason(e.target.value)} /></div>
       <div className="err" role="alert">{err}</div>
       <div className="row"><button className="btn primary" type="submit">Хугацаа сунгах</button><button className="btn" type="button" onClick={onCancel}>Болих</button></div>
+    </form>
+  );
+}
+
+/** Correct dates in any direction. No reason, no history: for fixing a wrong entry. */
+export function EditDatesForm({ start, end, today, endKey, onSave, onCancel }: {
+  start: string; end: string; today: string; endKey: 'end' | 'deadline';
+  onSave: (start: string, end: string) => void; onCancel: Done;
+}) {
+  const [range, setRange] = useState<RangeValue>({ mode: 'range', start, end });
+  const [err, setErr] = useState('');
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!range.start || !range.end) return setErr('Эхлэх, дуусах өдрөө сонгоно уу.');
+    const r = editDates({ start }, range.start, range.end, endKey);
+    if (!r.ok) return setErr(errorText[r.error] ?? r.error);
+    onSave(range.start, range.end);
+  };
+  return (
+    <form className="pp" onSubmit={submit}>
+      <div className="field"><label>Хугацаа засах</label><RangePicker value={range} onChange={setRange} today={today} /></div>
+      <div className="subtle">Буруу оруулсан огноог засна. Шалтгаан шаардахгүй, түүхэнд бичигдэхгүй.</div>
+      <div className="err" role="alert">{err}</div>
+      <div className="row"><button className="btn primary" type="submit">Хадгалах</button><button className="btn" type="button" onClick={onCancel}>Болих</button></div>
     </form>
   );
 }

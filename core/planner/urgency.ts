@@ -1,5 +1,5 @@
 import { diffDays, durationDays } from './dates';
-import type { Goal, ISODate, Task } from './types';
+import type { Container, ISODate, Task } from './types';
 
 /**
  * done  - finished
@@ -18,12 +18,12 @@ export function taskState(task: Task, today: ISODate): TaskState {
   return remaining < durationDays(task.start, task.end) / 3 ? 'soon' : 'live';
 }
 
-export function isGoalComplete(goal: Goal): boolean {
+export function isGoalComplete(goal: Pick<Container, 'tasks'>): boolean {
   return goal.tasks.length > 0 && goal.tasks.every((t) => t.done);
 }
 
 /** Purple: the goal's deadline has passed and it is not complete. */
-export function isGoalOverdue(goal: Goal, today: ISODate): boolean {
+export function isGoalOverdue(goal: Pick<Container, 'tasks' | 'deadline'>, today: ISODate): boolean {
   return !isGoalComplete(goal) && goal.deadline < today;
 }
 
@@ -46,7 +46,7 @@ export type GoalStats = {
   nextTask: Task | null;
 };
 
-export function goalStats(goal: Goal, today: ISODate): GoalStats {
+export function goalStats(goal: Pick<Container, 'tasks' | 'deadline'>, today: ISODate): GoalStats {
   const tasks = sortTasks(goal.tasks);
   const done = tasks.filter((t) => t.done).length;
   const lastEnd = tasks.reduce<ISODate | null>((m, t) => (m === null || t.end > m ? t.end : m), null);
