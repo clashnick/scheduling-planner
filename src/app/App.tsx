@@ -116,7 +116,9 @@ export function App() {
     body = goal ? <TaskPage key={route.taskId} goal={goal} taskId={route.taskId} today={today} onChange={saveGoal} /> : <Missing what="Зорилго" />;
   } else if (route.name === 'calendar') {
     bar = <TopBar title="Төлөвлөгөө" tab="calendar" saving={saving} onMenu={() => setMenuOpen(true)} />;
-    body = <CalendarPage data={calendar} today={today} groups={all.map((g) => ({ id: g.id, name: g.name, color: `var(--g${g.color % 6})` }))} />;
+    body = <CalendarPage data={calendar} today={today}
+      groups={all.map((g) => ({ id: g.id, name: g.name, color: `var(--g${g.color % 6})`, typeId: g.categoryId }))}
+      types={categories.map((c) => ({ id: c.id, name: c.name, color: `var(--g${c.color % 6})`, icon: <CategoryIcon name={c.icon} size={15} /> }))} />;
   } else {
     bar = <TopBar back title="Сэрүүлэг тест" />;
     body = <AlarmTestPage />;

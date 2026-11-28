@@ -35,11 +35,28 @@ function weekSegments(items: CalendarItem[], weekStart: string): Seg[] {
   return segs;
 }
 
-export function CalendarPage({ data, groups, today }: { data: CalendarData; groups: { id: string; name: string; color: string }[]; today: string }) {
+export type CalendarGroup = { id: string; name: string; color: string; typeId: string };
+export type CalendarType = { id: string; name: string; icon: React.ReactNode; color: string };
+
+const TYPE_KEY = 'ui.calendarType';
+
+/**
+ * Month calendar. Two filters: first pick a type (Бүгд / Ажил / …), then switch
+ * individual goals of that type on or off. The type choice is remembered.
+ */
+export function CalendarPage({ data, groups, types, today }: { data: CalendarData; groups: CalendarGroup[]; types: CalendarType[]; today: string }) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [hidden, setHidden] = useState<Record<string, boolean>>({});
-  const items = useMemo(() => data.items.filter((i) => !hidden[i.groupId]), [data, hidden]);
-  const markers = data.markers.filter((m) => !hidden[m.groupId]);
+  const [type, setTypeState] = useState<string>(() => {
+    const saved = localStorage.getItem(TYPE_KEY);
+    return saved && types.some((t) => t.id === saved) ? saved : 'all';
+  });
+  const setType = (t: string) => { localStorage.setItem(TYPE_KEY, t); setTypeState(t); };
+  const typeOf = useMemo(() => new Map(groups.map((g) => [g.id, g.typeId])), [groups]);
+  const inType = (groupId: string) => type === 'all' || typeOf.get(groupId) === type;
+  const shownGroups = groups.filter((g) => inType(g.id));
+  const items = useMemo(() => data.items.filter((i) => inType(i.groupId) && !hidden[i.groupId]), [data, hidden, type, typeOf]);
+  const markers = data.markers.filter((m) => inType(m.groupId) && !hidden[m.groupId]);
 
   const first = `${month}-01`;
   const [y, m] = month.split('-').map(Number) as [number, number];
@@ -57,11 +74,23 @@ export function CalendarPage({ data, groups, today }: { data: CalendarData; grou
           <h2>{y} оны {m}-р сар</h2>
           <button className="btn small" aria-label="Дараагийн сар" onClick={() => setMonth(shiftMonth(month, 1))}>→</button>
         </div>
-        <button className="btn small" onClick={() => setMonth(today.slice(0, 7))}>Өнөөдөр</button>
+        {month !== today.slice(0, 7) && (
+          <button className="btn small" onClick={() => setMonth(today.slice(0, 7))} title="Одоогийн сар руу буцах">Энэ сар</button>
+        )}
       </div>
-      {groups.length > 0 && (
+      {types.length > 0 && (
+        <div className="kind-tabs cal-types" role="tablist" aria-label="Төрөл">
+          <button role="tab" aria-selected={type === 'all'} onClick={() => setType('all')}>Бүгд<em>{groups.length}</em></button>
+          {types.map((t) => (
+            <button key={t.id} role="tab" aria-selected={type === t.id} onClick={() => setType(t.id)} style={{ '--c': t.color } as React.CSSProperties}>
+              {t.icon}{t.name}<em>{groups.filter((g) => g.typeId === t.id).length}</em>
+            </button>
+          ))}
+        </div>
+      )}
+      {shownGroups.length > 0 && (
         <div className="filters">
-          {groups.map((g) => (
+          {shownGroups.map((g) => (
             <button key={g.id} className="filter" aria-pressed={!hidden[g.id]} style={{ '--c': g.color } as React.CSSProperties}
               onClick={() => setHidden((h) => ({ ...h, [g.id]: !h[g.id] }))}><span className="dot" />{g.name}</button>
           ))}
@@ -105,7 +134,7 @@ export function CalendarPage({ data, groups, today }: { data: CalendarData; grou
           </div>
         ))}
       </div>
-      {!groups.length ? (
+      {!shownGroups.length ? (
         <div className="empty" style={{ marginTop: 18 }}><b>Календарь хоосон байна</b>Зорилго, ажил нэмэхэд энд хугацаатай нь харагдана.</div>
       ) : monthItems.length > 0 && (
         <div className="agenda"><h2>Энэ сарын ажлууд</h2>
