@@ -15,3 +15,5 @@ export const TargetIcon = () => <svg {...svg}><circle cx="12" cy="12" r="8" /><c
 export const BellIcon = () => <svg {...svg}><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0" /></svg>;
 export const UserIcon = () => <svg {...svg} width={28} height={28}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>;
 export const KindIcon = ({ kind, size = 16 }: { kind: 'work' | 'personal'; size?: number }) => (kind === 'work' ? <WorkIcon size={size} /> : <HomeIcon size={size} />);
+export const SunIcon = () => <svg {...svg}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></svg>;
+export const MoonIcon = () => <svg {...svg}><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>;

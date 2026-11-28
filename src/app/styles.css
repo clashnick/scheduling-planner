@@ -160,7 +160,7 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--fo
 .drawer-item em { font-style: normal; font-size: 12px; color: var(--muted); font-family: var(--font-mono); }
 .drawer-item:active { background: var(--surface-2); }
 .drawer-item.on { background: color-mix(in srgb, var(--accent) 13%, var(--surface)); color: var(--accent); }
-.drawer-item .drawer-emoji { flex: none; width: 22px; text-align: center; font-size: 18px; }
+
 .switch { flex: none !important; width: 38px; height: 22px; border-radius: 99px; background: var(--line); position: relative; transition: background 0.2s; }
 .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.2s; }
 .switch.on { background: var(--accent); }
@@ -184,7 +184,12 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--fo
 .goal.cat { text-decoration: none; color: inherit; }
 .goal.cat .goal-head { padding: 12px 16px; }
 .goal.cat .goal-head h3 { flex: 1; }
-.cat-icon { font-size: 22px; line-height: 1; }
+.cat-icon { display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.goal.cat .cat-icon { width: 40px; height: 40px; border-radius: 12px; background: rgb(255 255 255 / 0.18); color: #fff; }
+.sum-head .cat-icon, .cnode .cat-icon { color: var(--c); }
+.with-icon { display: inline-flex; align-items: center; gap: 8px; }
+.map-card b svg { vertical-align: -2px; margin-right: 3px; }
+.cat-chips button svg { color: var(--c); }
 .cat-icon.small { font-size: 16px; }
 .sum-head b { font-size: 17px; }
 .sum-head + .tiles { margin-top: 12px !important; }
@@ -195,8 +200,8 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--fo
   padding: 8px 12px; border-radius: 999px; border: 2px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
 .cat-chips button[aria-checked="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--surface)); }
 .icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.icon-pick { appearance: none; font-size: 22px; height: 44px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; }
-.icon-pick[aria-checked="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.icon-pick { appearance: none; color: var(--fg); display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; }
+.icon-pick[aria-checked="true"] { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .chip.lvl { font-size: 11px; }
 .cnode.lvl-category, .cnode.lvl-goal { background: color-mix(in srgb, var(--c) 10%, var(--surface)); }
 .cnode.lvl-category .cnode-name { font-size: 16px; }

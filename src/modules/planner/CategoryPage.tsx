@@ -1,3 +1,4 @@
+import { CategoryIcon } from '../../app/CategoryIcon';
 import { useState } from 'react';
 import { canDeleteCategory, type Category, type Goal } from '../../../core/planner';
 import { CategoryTiles, catColor } from './CategoryCard';
@@ -19,7 +20,7 @@ export function CategoryPage({ category, categories, goals, today, onSave, onDel
   return (
     <>
       <div className="sum-card" style={catColor(category)}>
-        <div className="sum-head"><span className="cat-icon" aria-hidden="true">{category.icon}</span><b>{category.name}</b><span className="mono">{mine.length} зорилго</span></div>
+        <div className="sum-head"><span className="cat-icon"><CategoryIcon name={category.icon} /></span><b>{category.name}</b><span className="mono">{mine.length} зорилго</span></div>
         <CategoryTiles goals={mine} today={today} />
         {(mode === 'idle' || mode === 'more') && (
           <div className="task-actions">

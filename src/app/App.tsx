@@ -1,3 +1,4 @@
+import { CategoryIcon } from './CategoryIcon';
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -91,7 +92,7 @@ export function App() {
       : <MapPage root={allNode(categories, all, today)} today={today} />;
   } else if (route.name === 'category') {
     const c = category;
-    bar = <TopBar back saving={saving} color={c ? `var(--g${c.color % 6})` : undefined} title={<span className="ellipsis">{c ? `${c.icon} ${c.name}` : 'Төрөл'}</span>}
+    bar = <TopBar back saving={saving} color={c ? `var(--g${c.color % 6})` : undefined} title={c ? <><CategoryIcon name={c.icon} /><span className="ellipsis">{c.name}</span></> : 'Төрөл'}
       actions={c && switcher(route.view, (v) => href.categoryView(c.id, v))} />;
     body = !c ? <Missing what="Төрөл" />
       : route.view === 'tree' ? <TreePage root={categoryNode(c, all, today)} today={today} onToggle={toggleTask} />
@@ -101,7 +102,7 @@ export function App() {
           onDelete={() => { updateCategories((cs) => cs.filter((x) => x.id !== c.id)); window.location.replace(href.home); }} />;
   } else if (route.name === 'goal') {
     const tint = `var(--g${(goal?.color ?? 0) % 6})`;
-    bar = <TopBar back saving={saving} color={tint} subtitle={category ? `${category.icon} ${category.name}` : undefined}
+    bar = <TopBar back saving={saving} color={tint} subtitle={category?.name}
       title={<span className="ellipsis">{goal?.name ?? 'Зорилго'}</span>} actions={goal && switcher(route.view, (v) => href.goalView(goal.id, v))} />;
     body = !goal ? <Missing what="Зорилго" />
       : route.view === 'tree' ? <TreePage root={goalNode(goal, today)} today={today} onToggle={toggleTask} />

@@ -1,3 +1,4 @@
+import { CategoryIcon } from '../../app/CategoryIcon';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { fmtDate } from './text';
 import { NODE_H, NODE_W, layoutTree } from './treeLayout';
@@ -52,7 +53,7 @@ export function MapPage({ root, today }: { root: TNode; today: string }) {
                   <rect x={n.x} y={n.y} width={NODE_W} height={NODE_H} rx={solid ? 12 : 10} className={cls} />
                   <foreignObject x={n.x} y={n.y} width={NODE_W} height={NODE_H}>
                     <div className={`map-card${solid ? ' root' : ''}${t.state ? ` st-${t.state}` : ''}`}>
-                      <b>{t.icon ? `${t.icon} ` : ''}{t.done && t.level === 'task' ? '✓ ' : ''}{t.label}</b>
+                      <b>{t.icon && <CategoryIcon name={t.icon} size={13} />}{t.done && t.level === 'task' ? '✓ ' : ''}{t.label}</b>
                       {t.start && t.end ? <span className="mono">{fmtDate(t.start, today)}–{fmtDate(t.end, today)}</span>
                         : t.count ? <span className="mono">{t.count.done}/{t.count.total}</span> : null}
                       {t.level === 'goal' && <span className="map-range" />}

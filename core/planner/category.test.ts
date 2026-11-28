@@ -1,4 +1,4 @@
-import { canDeleteCategory, categoryStats } from './category';
+import { canDeleteCategory, categoryStats, normalizeIcon } from './category';
 import { goal, task } from './fixtures';
 
 const g1 = goal({
@@ -32,4 +32,15 @@ describe('canDeleteCategory', () => {
     expect(canDeleteCategory([g1, g2], 'work')).toEqual({ ok: false, error: 'has_goals', count: 2 });
   });
   it('allows an empty type', () => expect(canDeleteCategory([g1, g2], 'personal')).toEqual({ ok: true }));
+});
+
+describe('normalizeIcon', () => {
+  it('turns old emoji into icon names', () => {
+    expect(normalizeIcon('💼')).toBe('briefcase');
+    expect(normalizeIcon('✈️')).toBe('travel');
+  });
+  it('keeps valid names and replaces unknown ones', () => {
+    expect(normalizeIcon('laptop')).toBe('laptop');
+    expect(normalizeIcon('🦄')).toBe('star');
+  });
 });

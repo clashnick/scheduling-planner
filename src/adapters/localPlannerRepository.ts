@@ -1,4 +1,4 @@
-import { DEFAULT_CATEGORIES, type Category, type Goal, type Task } from '../../core/planner';
+import { DEFAULT_CATEGORIES, normalizeIcon, type Category, type Goal, type Task } from '../../core/planner';
 import type { PlannerData, PlannerRepository } from '../ports/PlannerRepository';
 
 const GOALS = 'planner.goals.v1';
@@ -31,7 +31,9 @@ export function createLocalPlannerRepository(storage: Storage = window.localStor
   return {
     async load(): Promise<PlannerData> {
       const rawCats = read(CATEGORIES);
-      let categories: Category[] = Array.isArray(rawCats) && rawCats.length ? (rawCats as Category[]) : DEFAULT_CATEGORIES;
+      let categories: Category[] = Array.isArray(rawCats) && rawCats.length
+        ? (rawCats as Category[]).map((c) => ({ ...c, icon: normalizeIcon(c.icon) }))
+        : DEFAULT_CATEGORIES;
       const rawGoals = read(GOALS);
       const ids = new Set(categories.map((c) => c.id));
       const goals = Array.isArray(rawGoals) ? (rawGoals as Goal[]).map((g) => upgradeGoal(g, ids)) : [];

@@ -3,12 +3,23 @@ import { countTasks } from './tree';
 import type { Category, Goal, ISODate } from './types';
 import { isGoalComplete, isGoalOverdue, taskState } from './urgency';
 
-export const CATEGORY_ICONS = ['💼', '🏠', '💻', '🎓', '💪', '💰', '✈️', '❤️', '🎨', '📚', '🛠️', '⭐'] as const;
+/** Icon names; the app draws each as a line icon. */
+export const CATEGORY_ICONS = ['briefcase', 'home', 'laptop', 'study', 'fitness', 'money', 'travel', 'heart', 'art', 'book', 'tools', 'star'] as const;
+
+/** Earlier versions stored emoji; map them to the icon names. */
+const FROM_EMOJI: Record<string, string> = {
+  '💼': 'briefcase', '🏠': 'home', '💻': 'laptop', '🎓': 'study', '💪': 'fitness', '💰': 'money',
+  '✈️': 'travel', '❤️': 'heart', '🎨': 'art', '📚': 'book', '🛠️': 'tools', '⭐': 'star',
+};
+export function normalizeIcon(icon: string): string {
+  const name = FROM_EMOJI[icon] ?? icon;
+  return (CATEGORY_ICONS as readonly string[]).includes(name) ? name : 'star';
+}
 
 /** The two types every new install starts with. Old goals with kind 'work'/'personal' map onto these ids. */
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'work', name: 'Ажил', icon: '💼', color: 3 },
-  { id: 'personal', name: 'Хувийн', icon: '🏠', color: 0 },
+  { id: 'work', name: 'Ажил', icon: 'briefcase', color: 3 },
+  { id: 'personal', name: 'Хувийн', icon: 'home', color: 0 },
 ];
 
 type Count = { done: number; total: number };

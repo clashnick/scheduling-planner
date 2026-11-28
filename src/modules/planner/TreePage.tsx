@@ -1,3 +1,4 @@
+import { CategoryIcon } from '../../app/CategoryIcon';
 import { useState } from 'react';
 import { Timeline } from './Timeline';
 import { fmtDate } from './text';
@@ -12,7 +13,7 @@ export function TreePage({ root, today, onToggle }: { root: TNode; today: string
   return (
     <div className="ctree" style={{ '--c': root.color } as React.CSSProperties}>
       <a className="ctree-root" href={root.href}>
-        <b>{root.icon ? `${root.icon} ` : ''}{root.label}</b>
+        <b className="with-icon">{root.icon && <CategoryIcon name={root.icon} size={20} />}{root.label}</b>
         {root.start && root.end && <Timeline start={root.start} end={root.end} today={today} done={root.done} compact />}
         {root.count && <span className="ctree-sum">{root.count.done} / {root.count.total} дууссан</span>}
       </a>
@@ -38,7 +39,7 @@ function Node({ node: n, today, onToggle }: { node: TNode; today: string; onTogg
           {n.level === 'task' && n.goalId && (
             <button className={n.done ? 'ck on' : 'ck'} aria-label={n.done ? 'Дуусаагүй болгох' : 'Дууссан'} onClick={() => onToggle(n.goalId!, n.id)}>{n.done ? '✓' : ''}</button>
           )}
-          {n.icon && <span className="cat-icon small" aria-hidden="true">{n.icon}</span>}
+          {n.icon && <span className="cat-icon small"><CategoryIcon name={n.icon} size={18} /></span>}
           <a className="cnode-name" href={n.href}>{n.label}</a>
           {chip && <span className={`chip ${chip[0]}`}>{chip[1]}</span>}
           {n.level === 'goal' && <span className="chip lvl">зорилго</span>}

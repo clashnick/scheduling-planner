@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { BellIcon, CalendarIcon, TargetIcon, UserIcon } from './icons';
+import { BellIcon, CalendarIcon, MoonIcon, SunIcon, TargetIcon, UserIcon } from './icons';
 import type { Theme } from './theme';
 import { href } from './useHashRoute';
 
@@ -32,7 +32,7 @@ export function Drawer({ open, onClose, theme, onToggleTheme, current }: Props) 
 
         <h4>Тохиргоо</h4>
         <button className="drawer-item" onClick={onToggleTheme} role="switch" aria-checked={theme === 'dark'}>
-          <span className="drawer-emoji" aria-hidden="true">{theme === 'dark' ? '☾' : '☀'}</span>
+          {theme === 'dark' ? <MoonIcon /> : <SunIcon />}
           <span>Бараан горим</span><span className={theme === 'dark' ? 'switch on' : 'switch'} />
         </button>
         <a className="drawer-item" href={href.alarmTest} onClick={onClose}><BellIcon /><span>Сэрүүлэг тест</span></a>

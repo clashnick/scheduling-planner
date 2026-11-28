@@ -65,7 +65,7 @@ export type GoalExtension = {
 export type Category = {
   id: string;
   name: string;
-  /** One emoji from CATEGORY_ICONS. */
+  /** One name from CATEGORY_ICONS. */
   icon: string;
   /** Palette slot 0..5. */
   color: number;

@@ -1,3 +1,4 @@
+import { CategoryIcon } from '../../app/CategoryIcon';
 import { useState, type FormEvent } from 'react';
 import { CATEGORY_ICONS, type Category } from '../../../core/planner';
 import { ColorSwatches } from './ColorSwatches';
@@ -8,7 +9,7 @@ export function CategoryChips({ categories, value, onChange }: { categories: Cat
     <div className="cat-chips" role="radiogroup" aria-label="Төрөл">
       {categories.map((c) => (
         <button key={c.id} type="button" role="radio" aria-checked={value === c.id} style={{ '--c': `var(--g${c.color % 6})` } as React.CSSProperties}
-          onClick={() => onChange(c.id)}><span aria-hidden="true">{c.icon}</span>{c.name}</button>
+          onClick={() => onChange(c.id)}><CategoryIcon name={c.icon} size={18} />{c.name}</button>
       ))}
     </div>
   );
@@ -36,7 +37,7 @@ export function CategoryForm({ initial, submitLabel, onSave, onCancel }: {
       <div className="field"><label>Дүрс</label>
         <div className="icon-grid" role="radiogroup" aria-label="Дүрс">
           {CATEGORY_ICONS.map((i) => (
-            <button key={i} type="button" role="radio" aria-checked={icon === i} className="icon-pick" onClick={() => setIcon(i)}>{i}</button>
+            <button key={i} type="button" role="radio" aria-checked={icon === i} aria-label={i} className="icon-pick" onClick={() => setIcon(i)}><CategoryIcon name={i} /></button>
           ))}
         </div></div>
       <div className="field"><label>Өнгө</label><ColorSwatches value={color} onChange={setColor} /></div>
