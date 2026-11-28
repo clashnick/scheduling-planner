@@ -1,0 +1,43 @@
+import { budgetRollup, formatMoney, taskState, type Goal, type GoalStats, type Task } from '../../../core/planner';
+import { days } from './text';
+
+export function DeadlineChip({ stats, complete }: { stats: GoalStats; complete: boolean }) {
+  if (complete) return <span className="chip ok">Биелсэн</span>;
+  if (stats.daysLeft < 0) return <span className="chip over">Зорилгын хугацаа {days(-stats.daysLeft)} хэтэрсэн</span>;
+  if (stats.daysLeft === 0) return <span className="chip warn">Өнөөдөр дуусна</span>;
+  return <span className={stats.daysLeft <= 7 ? 'chip warn' : 'chip'}>{days(stats.daysLeft)} үлдсэн</span>;
+}
+
+export function TaskStatusChip({ task, today }: { task: Task; today: string }) {
+  switch (taskState(task, today)) {
+    case 'done': return <span className="chip ok">Дууссан</span>;
+    case 'late': return <span className="chip late">Хугацаа хэтэрсэн</span>;
+    case 'soon': return <span className="chip soon">Хугацаа дөхсөн</span>;
+    case 'live': return <span className="chip live">Хийгдэж байна</span>;
+    default: return <span className="chip">Хүлээгдэж буй</span>;
+  }
+}
+
+export function ProgressBar({ percent }: { percent: number }) {
+  return (
+    <div className="bar-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <div className="bar-fill" style={{ width: `${percent}%` }} />
+    </div>
+  );
+}
+
+export function BudgetBar({ goal }: { goal: Goal }) {
+  const b = budgetRollup(goal);
+  return (
+    <div className={b.over ? 'budget over' : 'budget'}>
+      <div className="b-top">
+        <span>Төсөв (ажлуудын нийлбэр / нийт)</span>
+        <b>{formatMoney(b.planned)} / {b.cap ? formatMoney(b.cap) : '—'} ₮</b>
+      </div>
+      {b.cap ? <ProgressBar percent={b.percent} /> : <div className="subtle">Зорилгын нийт төсөв тавиагүй байна</div>}
+      {b.over && <div className="subtle" style={{ color: 'var(--bad)' }}>Ажлуудын төсөв нийт төсвөөс {formatMoney(b.overBy)} ₮-өөр хэтэрсэн</div>}
+    </div>
+  );
+}
+
+export const goalColor = (g: Goal) => ({ '--c': `var(--g${g.color % 6})` }) as React.CSSProperties;

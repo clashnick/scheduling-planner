@@ -1,0 +1,65 @@
+/** Calendar date as 'YYYY-MM-DD'. Dates have no time of day and no timezone. */
+export type ISODate = string;
+
+export type Result<T, E extends string = string> =
+  | { ok: true; value: T }
+  | { ok: false; error: E };
+
+export type PostponeEntry = {
+  type: 'postpone';
+  on: ISODate;
+  fromEnd: ISODate;
+  toEnd: ISODate;
+  days: number;
+  reason: string;
+};
+
+/** Written on a task that moved because an earlier task was postponed. */
+export type ShiftEntry = {
+  type: 'shift';
+  on: ISODate;
+  causeTaskId: string;
+  days: number;
+  fromStart: ISODate;
+  fromEnd: ISODate;
+  toStart: ISODate;
+  toEnd: ISODate;
+};
+
+export type TaskHistoryEntry = PostponeEntry | ShiftEntry;
+
+export type Task = {
+  id: string;
+  name: string;
+  detail: string;
+  start: ISODate;
+  end: ISODate;
+  done: boolean;
+  doneOn: ISODate | null;
+  createdOn: ISODate;
+  /** Budget in whole tugriks. 0 = not set. */
+  budget: number;
+  history: TaskHistoryEntry[];
+};
+
+export type GoalExtension = {
+  on: ISODate;
+  fromDeadline: ISODate;
+  toDeadline: ISODate;
+  days: number;
+  reason: string;
+};
+
+export type Goal = {
+  id: string;
+  name: string;
+  /** First day of the goal. "From today" goals start on the day they were created. */
+  start: ISODate;
+  deadline: ISODate;
+  /** Palette slot 0..5, picked by the UI. */
+  color: number;
+  /** Budget in whole tugriks. 0 = not set. */
+  budget: number;
+  tasks: Task[];
+  extensions: GoalExtension[];
+};

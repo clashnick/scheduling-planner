@@ -4,5 +4,6 @@ export default defineConfig({
   test: {
     include: ['core/**/*.test.ts'],
     passWithNoTests: true,
+    globals: true,
   },
 });
