@@ -1,66 +1,60 @@
 import { useState } from 'react';
-import { countTasks, goalStats, sortTasks, taskState, updateTask, type Goal, type Task } from '../../../core/planner';
-import { href } from '../../app/useHashRoute';
-import { goalColor } from './parts';
 import { Timeline } from './Timeline';
 import { fmtDate } from './text';
+import type { TNode } from './treeModel';
 
 const pill = {
   done: ['ok', 'дууссан'], late: ['late', 'хоцорсон'], soon: ['soon', 'дөхсөн'], live: ['live', 'хийгдэж байна'], wait: ['', 'хүлээгдэж буй'],
 } as const;
 
-/** Card tree: the whole goal top to bottom, one small card per task, curved branch lines. */
-export function TreePage({ goal, today, onChange }: { goal: Goal; today: string; onChange: (g: Goal) => void }) {
-  const s = goalStats(goal, today);
-  const all = countTasks(goal.tasks);
-  const toggleDone = (t: Task) =>
-    onChange({ ...goal, tasks: updateTask(goal.tasks, t.id, (x) => ({ ...x, done: !x.done, doneOn: x.done ? null : today })) });
+/** Card tree for any level (Бүгд, a type, or a goal): the root as a header, everything below as cards on curved branches. */
+export function TreePage({ root, today, onToggle }: { root: TNode; today: string; onToggle: (goalId: string, taskId: string) => void }) {
   return (
-    <div className="ctree" style={goalColor(goal)}>
-      <a className="ctree-root" href={href.goal(goal.id)}>
-        <b>{goal.name}</b>
-        <Timeline start={goal.start} end={goal.deadline} today={today} compact />
-        <span className="ctree-sum">{all.done} / {all.total} дууссан · {s.daysLeft >= 0 ? `${s.daysLeft} хоног үлдсэн` : `${-s.daysLeft} хоног хэтэрсэн`}</span>
+    <div className="ctree" style={{ '--c': root.color } as React.CSSProperties}>
+      <a className="ctree-root" href={root.href}>
+        <b>{root.icon ? `${root.icon} ` : ''}{root.label}</b>
+        {root.start && root.end && <Timeline start={root.start} end={root.end} today={today} done={root.done} compact />}
+        {root.count && <span className="ctree-sum">{root.count.done} / {root.count.total} дууссан</span>}
       </a>
-      {goal.tasks.length
-        ? <Branch goal={goal} tasks={goal.tasks} today={today} onToggle={toggleDone} />
-        : <div className="empty" style={{ marginTop: 12 }}><b>Ажил алга</b>Зорилгын дэлгэцээс ажил нэмнэ үү.</div>}
+      {root.children.length
+        ? <Branch nodes={root.children} today={today} onToggle={onToggle} />
+        : <div className="empty" style={{ marginTop: 12 }}><b>Хоосон байна</b>Жагсаалт харагдацаас нэмнэ үү.</div>}
     </div>
   );
 }
 
-function Branch({ goal, tasks, today, onToggle }: { goal: Goal; tasks: Task[]; today: string; onToggle: (t: Task) => void }) {
-  return (
-    <ul className="cbranch">
-      {sortTasks(tasks).map((t) => <Node key={t.id} goal={goal} task={t} today={today} onToggle={onToggle} />)}
-    </ul>
-  );
+function Branch({ nodes, today, onToggle }: { nodes: TNode[]; today: string; onToggle: (goalId: string, taskId: string) => void }) {
+  return <ul className="cbranch">{nodes.map((n) => <Node key={n.id} node={n} today={today} onToggle={onToggle} />)}</ul>;
 }
 
-function Node({ goal, task, today, onToggle }: { goal: Goal; task: Task; today: string; onToggle: (t: Task) => void }) {
+function Node({ node: n, today, onToggle }: { node: TNode; today: string; onToggle: (goalId: string, taskId: string) => void }) {
   const [open, setOpen] = useState(true);
-  const kids = task.tasks.length > 0;
-  const c = countTasks(task.tasks);
-  const st = taskState(task, today);
-  const [cls, label] = pill[st];
+  const kids = n.children.length > 0;
+  const chip = n.state ? pill[n.state] : null;
   return (
-    <li>
-      <div className={`cnode st-${st}`}>
+    <li style={{ '--c': n.color } as React.CSSProperties}>
+      <div className={`cnode lvl-${n.level}${n.state ? ` st-${n.state}` : ''}${n.done ? ' st-done' : ''}`}>
         <div className="cnode-row">
-          <button className={task.done ? 'ck on' : 'ck'} aria-label={task.done ? 'Дуусаагүй болгох' : 'Дууссан'} onClick={() => onToggle(task)}>{task.done ? '✓' : ''}</button>
-          <a className="cnode-name" href={href.taskScreen(goal.id, task.id)}>{task.name}</a>
-          <span className={`chip ${cls}`}>{label}</span>
+          {n.level === 'task' && n.goalId && (
+            <button className={n.done ? 'ck on' : 'ck'} aria-label={n.done ? 'Дуусаагүй болгох' : 'Дууссан'} onClick={() => onToggle(n.goalId!, n.id)}>{n.done ? '✓' : ''}</button>
+          )}
+          {n.icon && <span className="cat-icon small" aria-hidden="true">{n.icon}</span>}
+          <a className="cnode-name" href={n.href}>{n.label}</a>
+          {chip && <span className={`chip ${chip[0]}`}>{chip[1]}</span>}
+          {n.level === 'goal' && <span className="chip lvl">зорилго</span>}
           {kids && <button className="icon-btn cnode-tgl" aria-expanded={open} aria-label={open ? 'Хураах' : 'Дэлгэх'} onClick={() => setOpen(!open)}>{open ? '▾' : '▸'}</button>}
         </div>
-        <div className="cnode-row sub">
-          <span className="mono">{fmtDate(task.start, today)}–{fmtDate(task.end, today)}</span>
-          {kids && <>
-            <span className="cnode-bar"><b style={{ width: `${Math.round((c.done / c.total) * 100)}%` }} /></span>
-            <span className="mono">{c.done}/{c.total}</span>
-          </>}
-        </div>
+        {(n.start || n.count) && (
+          <div className="cnode-row sub">
+            {n.start && n.end && <span className="mono">{fmtDate(n.start, today)}–{fmtDate(n.end, today)}</span>}
+            {n.count && n.count.total > 0 && <>
+              <span className="cnode-bar"><b style={{ width: `${Math.round((n.count.done / n.count.total) * 100)}%` }} /></span>
+              <span className="mono">{n.count.done}/{n.count.total}</span>
+            </>}
+          </div>
+        )}
       </div>
-      {kids && open && <Branch goal={goal} tasks={task.tasks} today={today} onToggle={onToggle} />}
+      {kids && open && <Branch nodes={n.children} today={today} onToggle={onToggle} />}
     </li>
   );
 }

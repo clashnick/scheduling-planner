@@ -1,18 +1,20 @@
 import { useState, type FormEvent } from 'react';
 import {
   addDays, applyPostpone, diffDays, extendDeadline, isISODate, parseMoney, planPostpone,
-  editDates, type Container, type Goal, type Task,
+  editDates, type Category, type Container, type Goal, type Task,
 } from '../../../core/planner';
+import { CategoryChips } from './CategoryForm';
 import { ColorSwatches } from './ColorSwatches';
 import { RangePicker, type RangeValue } from './RangePicker';
 import { days, errorText, fmtDate } from './text';
 
 type Done = () => void;
 
-export type NewGoal = { name: string; start: string; deadline: string; budget: number; color: number };
+export type NewGoal = { name: string; categoryId: string; start: string; deadline: string; budget: number; color: number };
 
-export function GoalForm({ today, defaultColor, onCreate, onCancel }: { today: string; defaultColor: number; onCreate: (g: NewGoal) => void; onCancel: Done }) {
+export function GoalForm({ today, defaultColor, categories, defaultCategoryId, onCreate, onCancel }: { today: string; defaultColor: number; categories: Category[]; defaultCategoryId: string; onCreate: (g: NewGoal) => void; onCancel: Done }) {
   const [name, setName] = useState('');
+  const [categoryId, setCategoryId] = useState(defaultCategoryId);
   const [color, setColor] = useState(defaultColor);
   const [range, setRange] = useState<RangeValue>({ mode: 'today', start: today, end: null });
   const [budget, setBudget] = useState('');
@@ -23,12 +25,13 @@ export function GoalForm({ today, defaultColor, onCreate, onCancel }: { today: s
     if (!name.trim()) return setErr('Зорилгын нэрийг бичнэ үү.');
     if (!range.start || !range.end) return setErr('Календарь дээрээс хугацаагаа сонгоно уу.');
     if (b === null) return setErr('Төсвийг тоогоор бичнэ үү. Жишээ: 300k эсвэл 300000.');
-    onCreate({ name: name.trim(), start: range.start, deadline: range.end, budget: b, color });
+    onCreate({ name: name.trim(), categoryId, start: range.start, deadline: range.end, budget: b, color });
   };
   return (
     <form className="panel" onSubmit={submit}>
       <div className="field"><label htmlFor="goal-name">Зорилгын нэр</label>
         <input id="goal-name" type="text" autoFocus maxLength={80} placeholder="Жишээ: IELTS 7.0 авах" value={name} onChange={(e) => setName(e.target.value)} /></div>
+      <div className="field"><label>Төрөл</label><CategoryChips categories={categories} value={categoryId} onChange={setCategoryId} /></div>
       <div className="field"><label>Өнгө</label><ColorSwatches value={color} onChange={setColor} /></div>
       <div className="field"><label>Хугацаа</label><RangePicker value={range} onChange={setRange} today={today} /></div>
       <div className="field"><label htmlFor="goal-budget">Нийт төсөв, ₮ <span className="muted">(заавал биш)</span></label>

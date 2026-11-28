@@ -1,49 +1,61 @@
 import { useEffect, useState } from 'react';
 import { markInAppNavigation } from './nav';
 
+/** How a level is shown: plain list, card tree, or branch diagram. */
+export type View = 'list' | 'tree' | 'map';
+
 export type Route =
-  | { name: 'goals' }
-  | { name: 'goal'; goalId: string; focusTaskId: string | null }
+  | { name: 'home'; view: View }
+  | { name: 'category'; categoryId: string; view: View }
+  | { name: 'goal'; goalId: string; view: View; focusTaskId: string | null }
   | { name: 'task'; goalId: string; taskId: string }
-  | { name: 'tree'; goalId: string }
-  | { name: 'map'; goalId: string }
   | { name: 'calendar' }
   | { name: 'alarm-test' };
 
-function parse(hash: string): Route {
+const viewOf = (s: string | undefined): View => (s === 'tree' ? 'tree' : s === 'map' ? 'map' : 'list');
+const dec = decodeURIComponent;
+
+export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#/, '');
   if (h === 'calendar') return { name: 'calendar' };
   if (h === 'alarm-test') return { name: 'alarm-test' };
-  const t = /^goal\/([^/]+)\/t\/(.+)$/.exec(h);
-  if (t) return { name: 'task', goalId: decodeURIComponent(t[1]!), taskId: decodeURIComponent(t[2]!) };
-  const tr = /^goal\/([^/]+)\/(tree|map)$/.exec(h);
-  if (tr) return { name: tr[2] === 'map' ? 'map' : 'tree', goalId: decodeURIComponent(tr[1]!) };
-  const m = /^goal\/([^/]+)(?:\/task\/(.+))?$/.exec(h);
-  if (m) return { name: 'goal', goalId: decodeURIComponent(m[1]!), focusTaskId: m[2] ? decodeURIComponent(m[2]) : null };
-  return { name: 'goals' };
+  let m = /^goal\/([^/]+)\/t\/(.+)$/.exec(h);
+  if (m) return { name: 'task', goalId: dec(m[1]!), taskId: dec(m[2]!) };
+  m = /^goal\/([^/]+)\/task\/(.+)$/.exec(h);
+  if (m) return { name: 'goal', goalId: dec(m[1]!), view: 'list', focusTaskId: dec(m[2]!) };
+  m = /^goal\/([^/]+)(?:\/(tree|map))?$/.exec(h);
+  if (m) return { name: 'goal', goalId: dec(m[1]!), view: viewOf(m[2]), focusTaskId: null };
+  m = /^type\/([^/]+)(?:\/(tree|map))?$/.exec(h);
+  if (m) return { name: 'category', categoryId: dec(m[1]!), view: viewOf(m[2]) };
+  m = /^home\/(tree|map)$/.exec(h);
+  if (m) return { name: 'home', view: viewOf(m[1]) };
+  return { name: 'home', view: 'list' };
 }
 
+const enc = encodeURIComponent;
+const withView = (base: string, v: View) => (v === 'list' ? base : `${base}/${v}`);
+
 export const href = {
-  goals: '#goals',
+  home: '#home',
+  homeView: (v: View) => withView('#home', v),
   calendar: '#calendar',
   alarmTest: '#alarm-test',
-  goal: (id: string) => `#goal/${encodeURIComponent(id)}`,
+  category: (id: string) => `#type/${enc(id)}`,
+  categoryView: (id: string, v: View) => withView(`#type/${enc(id)}`, v),
+  goal: (id: string) => `#goal/${enc(id)}`,
+  goalView: (id: string, v: View) => withView(`#goal/${enc(id)}`, v),
   /** Goal screen, scrolled to a task (used by the calendar). */
-  task: (goalId: string, taskId: string) => `#goal/${encodeURIComponent(goalId)}/task/${encodeURIComponent(taskId)}`,
+  task: (goalId: string, taskId: string) => `#goal/${enc(goalId)}/task/${enc(taskId)}`,
   /** A task's own screen with its subtasks. */
-  taskScreen: (goalId: string, taskId: string) => `#goal/${encodeURIComponent(goalId)}/t/${encodeURIComponent(taskId)}`,
-  /** Card tree view. */
-  tree: (goalId: string) => `#goal/${encodeURIComponent(goalId)}/tree`,
-  /** Branch diagram view. */
-  map: (goalId: string) => `#goal/${encodeURIComponent(goalId)}/map`,
+  taskScreen: (goalId: string, taskId: string) => `#goal/${enc(goalId)}/t/${enc(taskId)}`,
 };
 
 export function useHashRoute(): Route {
-  const [route, setRoute] = useState(() => parse(window.location.hash));
+  const [route, setRoute] = useState(() => parseRoute(window.location.hash));
   useEffect(() => {
     const onChange = () => {
       markInAppNavigation();
-      setRoute(parse(window.location.hash));
+      setRoute(parseRoute(window.location.hash));
       window.scrollTo(0, 0);
     };
     window.addEventListener('hashchange', onChange);

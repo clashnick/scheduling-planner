@@ -5,3 +5,5 @@ export * from './postpone';
 export * from './extend';
 export * from './budget';
 export * from './tree';
+export * from './timeline';
+export * from './category';

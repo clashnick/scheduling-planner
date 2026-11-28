@@ -1,46 +1,39 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Goal } from '../../../core/planner';
-import type { PlannerRepository } from '../../ports/PlannerRepository';
+import type { Category, Goal } from '../../../core/planner';
+import type { PlannerData, PlannerRepository } from '../../ports/PlannerRepository';
 
 export type SaveState = 'loading' | 'saved' | 'saving' | 'error';
 
-/** Holds the goal list in memory and writes every change through the repository port. */
+/** Holds goals and types in memory and writes every change through the repository port. */
 export function usePlanner(repo: PlannerRepository) {
-  const [goals, setGoals] = useState<Goal[] | null>(null);
+  const [data, setData] = useState<PlannerData | null>(null);
   const [saveState, setSaveState] = useState<SaveState>('loading');
-  const latest = useRef<Goal[]>([]);
+  const latest = useRef<PlannerData>({ goals: [], categories: [] });
 
   useEffect(() => {
     let alive = true;
-    repo.load().then((g) => {
+    repo.load().then((d) => {
       if (!alive) return;
-      latest.current = g;
-      setGoals(g);
+      latest.current = d;
+      setData(d);
       setSaveState('saved');
     });
-    return () => {
-      alive = false;
-    };
+    return () => { alive = false; };
   }, [repo]);
 
-  const update = useCallback(
-    (fn: (goals: Goal[]) => Goal[]) => {
-      const next = fn(latest.current);
-      latest.current = next;
-      setGoals(next);
-      setSaveState('saving');
-      repo.save(next).then(
-        () => setSaveState('saved'),
-        () => setSaveState('error'),
-      );
-    },
-    [repo],
-  );
+  const commit = useCallback((next: PlannerData) => {
+    latest.current = next;
+    setData(next);
+    setSaveState('saving');
+    repo.save(next).then(() => setSaveState('saved'), () => setSaveState('error'));
+  }, [repo]);
 
-  const updateGoal = useCallback(
-    (id: string, fn: (g: Goal) => Goal) => update((gs) => gs.map((g) => (g.id === id ? fn(g) : g))),
-    [update],
-  );
+  const update = useCallback((fn: (goals: Goal[]) => Goal[]) =>
+    commit({ ...latest.current, goals: fn(latest.current.goals) }), [commit]);
+  const updateGoal = useCallback((id: string, fn: (g: Goal) => Goal) =>
+    update((gs) => gs.map((g) => (g.id === id ? fn(g) : g))), [update]);
+  const updateCategories = useCallback((fn: (cs: Category[]) => Category[]) =>
+    commit({ ...latest.current, categories: fn(latest.current.categories) }), [commit]);
 
-  return { goals, saveState, update, updateGoal };
+  return { goals: data?.goals ?? null, categories: data?.categories ?? [], saveState, update, updateGoal, updateCategories };
 }

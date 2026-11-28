@@ -1,41 +1,51 @@
 import { App as NativeApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
-import { useEffect, useMemo, useRef } from 'react';
-import { findPath } from '../../core/planner';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { findPath, updateTask, type Goal } from '../../core/planner';
 import { createLocalPlannerRepository } from '../adapters/localPlannerRepository';
 import { AlarmTestPage } from '../modules/alarms/AlarmTestPage';
 import { CalendarPage } from '../modules/calendar/CalendarPage';
 import { plannerCalendarData } from '../modules/planner/calendarProvider';
+import { CategoryPage } from '../modules/planner/CategoryPage';
 import type { NewGoal } from '../modules/planner/forms';
 import { GoalPage } from '../modules/planner/GoalPage';
-import { GoalsPage } from '../modules/planner/GoalsPage';
+import { HomePage } from '../modules/planner/HomePage';
+import { MapPage } from '../modules/planner/MapPage';
 import { TaskPage } from '../modules/planner/TaskPage';
 import { TreePage } from '../modules/planner/TreePage';
-import { MapPage } from '../modules/planner/MapPage';
+import { allNode, categoryNode, goalNode } from '../modules/planner/treeModel';
 import { usePlanner } from '../modules/planner/usePlanner';
+import { Drawer } from './Drawer';
 import { goBack } from './nav';
 import { useTheme } from './theme';
 import { CardTreeIcon, ListIcon, TopBar, TreeIcon } from './TopBar';
-import { href, useHashRoute } from './useHashRoute';
+import { href, useHashRoute, type View } from './useHashRoute';
 import { useToday } from './useToday';
 
 const repo = createLocalPlannerRepository();
+const Missing = ({ what }: { what: string }) => <div className="empty"><b>{what} олдсонгүй</b>Устгагдсан эсвэл холбоос буруу байна.</div>;
 
 export function App() {
   const route = useHashRoute();
   const today = useToday();
   const { theme, toggle: toggleTheme } = useTheme();
-  const { goals, saveState, update, updateGoal } = usePlanner(repo);
-  const calendar = useMemo(() => plannerCalendarData(goals ?? [], today), [goals, today]);
+  const { goals, categories, saveState, update, updateGoal, updateCategories } = usePlanner(repo);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const all = goals ?? [];
+  const calendar = useMemo(() => plannerCalendarData(all, today), [all, today]);
+  useEffect(() => setMenuOpen(false), [route]);
 
-  // Android back button: go back inside the app; on a main tab, leave the app.
-  const isRoot = route.name === 'goals' || route.name === 'calendar';
-  const isRootRef = useRef(isRoot);
-  isRootRef.current = isRoot;
+  // Android back button: close the menu, else go back; on a main screen, leave the app.
+  const isRoot = (route.name === 'home' && route.view === 'list') || route.name === 'calendar';
+  const rootRef = useRef(isRoot);
+  rootRef.current = isRoot;
+  const menuRef = useRef(menuOpen);
+  menuRef.current = menuOpen;
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const sub = NativeApp.addListener('backButton', () => {
-      if (isRootRef.current) NativeApp.exitApp();
+      if (menuRef.current) setMenuOpen(false);
+      else if (rootRef.current) NativeApp.exitApp();
       else goBack();
     });
     return () => { sub.then((s) => s.remove()); };
@@ -46,60 +56,77 @@ export function App() {
     update((gs) => [...gs, { id, ...g, tasks: [], extensions: [] }]);
     window.location.hash = href.goal(id);
   };
+  const toggleTask = (goalId: string, taskId: string) =>
+    updateGoal(goalId, (g) => ({ ...g, tasks: updateTask(g.tasks, taskId, (t) => ({ ...t, done: !t.done, doneOn: t.done ? null : today })) }));
+  const recolorGoal = (id: string, color: number) => updateGoal(id, (g) => ({ ...g, color }));
+  const saveGoal = (g: Goal) => updateGoal(g.id, () => g);
 
   const saving = saveState === 'error' ? 'error' : saveState === 'saving' ? 'saving' : 'ok';
-  const goal = route.name === 'goal' || route.name === 'task' || route.name === 'tree' || route.name === 'map' ? goals?.find((g) => g.id === route.goalId) : undefined;
+  const goalId = route.name === 'goal' || route.name === 'task' ? route.goalId : null;
+  const goal = goalId ? all.find((g) => g.id === goalId) : undefined;
+  const category = route.name === 'category' ? categories.find((c) => c.id === route.categoryId)
+    : goal ? categories.find((c) => c.id === goal.categoryId) : undefined;
   const taskPath = route.name === 'task' && goal ? findPath(goal.tasks, route.taskId) : null;
-  const goalTint = `var(--g${(goal?.color ?? 0) % 6})`;
-  // Three view buttons in the goal's top bar: list (default), card tree, branch diagram.
-  const viewButtons = (active: 'list' | 'tree' | 'map' | null) => goal && (
+
+  // List / card tree / diagram — the same three buttons on every level.
+  const switcher = (active: View | null, to: (v: View) => string) => (
     <div className="view-switch" role="group" aria-label="Харагдац">
-      <a className={active === 'list' ? 'icon-btn on' : 'icon-btn'} href={href.goal(goal.id)} aria-current={active === 'list' ? 'page' : undefined}
-        aria-label="Жагсаалт" title="Жагсаалт"><ListIcon /></a>
-      <a className={active === 'tree' ? 'icon-btn on' : 'icon-btn'} href={href.tree(goal.id)} aria-current={active === 'tree' ? 'page' : undefined}
-        aria-label="Карт мод" title="Карт мод"><CardTreeIcon /></a>
-      <a className={active === 'map' ? 'icon-btn on' : 'icon-btn'} href={href.map(goal.id)} aria-current={active === 'map' ? 'page' : undefined}
-        aria-label="Салаа диаграм" title="Салаа диаграм"><TreeIcon /></a>
+      {([['list', 'Жагсаалт', <ListIcon key="l" />], ['tree', 'Карт мод', <CardTreeIcon key="t" />], ['map', 'Салаа диаграм', <TreeIcon key="m" />]] as const).map(([v, label, icon]) => (
+        <a key={v} className={active === v ? 'icon-btn on' : 'icon-btn'} href={to(v)} aria-current={active === v ? 'page' : undefined} aria-label={label} title={label}>{icon}</a>
+      ))}
     </div>
   );
 
+  let bar: React.ReactNode;
+  let body: React.ReactNode;
+  if (goals === null) {
+    bar = <TopBar title="Зорилгын төлөвлөгөө" />;
+    body = <div className="empty"><b>Ачаалж байна…</b></div>;
+  } else if (route.name === 'home') {
+    bar = <TopBar title="Төлөвлөгөө" tab="goals" saving={saving} onMenu={() => setMenuOpen(true)} actions={switcher(route.view, href.homeView)} />;
+    body = route.view === 'list'
+      ? <HomePage categories={categories} goals={all} today={today}
+          onCreateCategory={(c) => { const id = crypto.randomUUID(); updateCategories((cs) => [...cs, { id, ...c }]); window.location.hash = href.category(id); }} />
+      : route.view === 'tree' ? <TreePage root={allNode(categories, all, today)} today={today} onToggle={toggleTask} />
+      : <MapPage root={allNode(categories, all, today)} today={today} />;
+  } else if (route.name === 'category') {
+    const c = category;
+    bar = <TopBar back saving={saving} color={c ? `var(--g${c.color % 6})` : undefined} title={<span className="ellipsis">{c ? `${c.icon} ${c.name}` : 'Төрөл'}</span>}
+      actions={c && switcher(route.view, (v) => href.categoryView(c.id, v))} />;
+    body = !c ? <Missing what="Төрөл" />
+      : route.view === 'tree' ? <TreePage root={categoryNode(c, all, today)} today={today} onToggle={toggleTask} />
+      : route.view === 'map' ? <MapPage root={categoryNode(c, all, today)} today={today} />
+      : <CategoryPage category={c} categories={categories} goals={all} today={today} onCreateGoal={createGoal} onColorChange={recolorGoal}
+          onSave={(d) => updateCategories((cs) => cs.map((x) => (x.id === c.id ? { ...x, ...d } : x)))}
+          onDelete={() => { updateCategories((cs) => cs.filter((x) => x.id !== c.id)); window.location.replace(href.home); }} />;
+  } else if (route.name === 'goal') {
+    const tint = `var(--g${(goal?.color ?? 0) % 6})`;
+    bar = <TopBar back saving={saving} color={tint} subtitle={category ? `${category.icon} ${category.name}` : undefined}
+      title={<span className="ellipsis">{goal?.name ?? 'Зорилго'}</span>} actions={goal && switcher(route.view, (v) => href.goalView(goal.id, v))} />;
+    body = !goal ? <Missing what="Зорилго" />
+      : route.view === 'tree' ? <TreePage root={goalNode(goal, today)} today={today} onToggle={toggleTask} />
+      : route.view === 'map' ? <MapPage root={goalNode(goal, today)} today={today} />
+      : <GoalPage key={goal.id} goal={goal} categories={categories} today={today} focusTaskId={route.focusTaskId} onChange={saveGoal}
+          onDelete={(id) => { update((gs) => gs.filter((g) => g.id !== id)); window.location.replace(category ? href.category(category.id) : href.home); }} />;
+  } else if (route.name === 'task') {
+    bar = <TopBar back saving={saving} color={`var(--g${(goal?.color ?? 0) % 6})`} actions={goal && switcher(null, (v) => href.goalView(goal.id, v))}
+      subtitle={[goal?.name, ...(taskPath ?? []).slice(0, -1).map((t) => t.name)].filter(Boolean).join(' › ')}
+      title={taskPath?.at(-1)?.name ?? 'Ажил'} />;
+    body = goal ? <TaskPage key={route.taskId} goal={goal} taskId={route.taskId} today={today} onChange={saveGoal} /> : <Missing what="Зорилго" />;
+  } else if (route.name === 'calendar') {
+    bar = <TopBar title="Төлөвлөгөө" tab="calendar" saving={saving} onMenu={() => setMenuOpen(true)} />;
+    body = <CalendarPage data={calendar} today={today} groups={all.map((g) => ({ id: g.id, name: g.name, color: `var(--g${g.color % 6})` }))} />;
+  } else {
+    bar = <TopBar back title="Сэрүүлэг тест" />;
+    body = <AlarmTestPage />;
+  }
+
   return (
     <>
-      {route.name === 'goal' ? (
-        <TopBar back saving={saving} color={goalTint} title={<span className="ellipsis">{goal?.name ?? 'Зорилго'}</span>} actions={viewButtons('list')} />
-      ) : route.name === 'task' ? (
-        <TopBar back saving={saving} color={goalTint} actions={viewButtons(null)}
-          subtitle={[goal?.name, ...(taskPath ?? []).slice(0, -1).map((t) => t.name)].filter(Boolean).join(' › ')}
-          title={taskPath?.at(-1)?.name ?? 'Ажил'} />
-      ) : route.name === 'tree' || route.name === 'map' ? (
-        <TopBar back saving={saving} color={goalTint} title={<span className="ellipsis">{goal?.name ?? 'Зорилго'}</span>} actions={viewButtons(route.name)} />
-      ) : route.name === 'alarm-test' ? (
-        <TopBar back title="Сэрүүлэг тест" />
-      ) : (
-        <TopBar title="Зорилгын төлөвлөгөө" tab={route.name === 'calendar' ? 'calendar' : 'goals'} saving={saving} theme={theme} onToggleTheme={toggleTheme} />
-      )}
-      <main className="wrap">
-        {goals === null ? (
-          <div className="empty"><b>Ачаалж байна…</b></div>
-        ) : route.name === 'alarm-test' ? (
-          <AlarmTestPage />
-        ) : route.name === 'calendar' ? (
-          <CalendarPage data={calendar} today={today} groups={goals.map((g) => ({ id: g.id, name: g.name, color: `var(--g${g.color % 6})` }))} />
-        ) : route.name === 'task' ? (
-          goal ? <TaskPage key={route.taskId} goal={goal} taskId={route.taskId} today={today} onChange={(g) => updateGoal(g.id, () => g)} />
-            : <div className="empty"><b>Зорилго олдсонгүй</b></div>
-        ) : route.name === 'tree' ? (
-          goal ? <TreePage goal={goal} today={today} onChange={(g) => updateGoal(g.id, () => g)} /> : <div className="empty"><b>Зорилго олдсонгүй</b></div>
-        ) : route.name === 'map' ? (
-          goal ? <MapPage goal={goal} today={today} /> : <div className="empty"><b>Зорилго олдсонгүй</b></div>
-        ) : route.name === 'goal' ? (
-          <GoalPage key={route.goalId} goal={goal} today={today} focusTaskId={route.focusTaskId}
-            onChange={(g) => updateGoal(g.id, () => g)}
-            onDelete={(id) => { update((gs) => gs.filter((g) => g.id !== id)); window.location.replace(href.goals); }} />
-        ) : (
-          <GoalsPage goals={goals} today={today} onCreate={createGoal} onColorChange={(id, color) => updateGoal(id, (g) => ({ ...g, color }))} />
-        )}
-      </main>
+      {bar}
+      <main className="wrap">{body}</main>
+      <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} theme={theme} onToggleTheme={toggleTheme}
+        current={route.name === 'home' ? 'home' : route.name === 'calendar' ? 'calendar' : 'other'} />
     </>
   );
 }

@@ -1,0 +1,17 @@
+const svg = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true } as const;
+
+export const MenuIcon = () => <svg {...svg}><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
+export const WorkIcon = ({ size = 22 }: { size?: number }) => (
+  <svg {...svg} width={size} height={size}><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 13h18" /></svg>
+);
+export const HomeIcon = ({ size = 22 }: { size?: number }) => (
+  <svg {...svg} width={size} height={size}><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z" /></svg>
+);
+export const AllIcon = ({ size = 22 }: { size?: number }) => (
+  <svg {...svg} width={size} height={size}><rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" /></svg>
+);
+export const CalendarIcon = () => <svg {...svg}><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></svg>;
+export const TargetIcon = () => <svg {...svg}><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="4" /><circle cx="12" cy="12" r="0.8" fill="currentColor" /></svg>;
+export const BellIcon = () => <svg {...svg}><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0" /></svg>;
+export const UserIcon = () => <svg {...svg} width={28} height={28}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>;
+export const KindIcon = ({ kind, size = 16 }: { kind: 'work' | 'personal'; size?: number }) => (kind === 'work' ? <WorkIcon size={size} /> : <HomeIcon size={size} />);

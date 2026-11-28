@@ -41,3 +41,17 @@ export function BudgetBar({ goal, label = 'Төсөв (ажлуудын нийл
 }
 
 export const goalColor = (g: Goal) => ({ '--c': `var(--g${g.color % 6})` }) as React.CSSProperties;
+
+/** Small labelled number box used on every card: label on top, big value, optional note or bar. */
+export function Tile({ label, value, note, percent, tone }: {
+  label: string; value: React.ReactNode; note?: React.ReactNode | undefined; percent?: number | undefined; tone?: 'bad' | 'warn' | undefined;
+}) {
+  return (
+    <div className={tone ? `tile ${tone}` : 'tile'}>
+      <small>{label}</small>
+      <b>{value}</b>
+      {percent !== undefined && <span className="tile-bar"><i style={{ width: `${Math.min(100, percent)}%` }} /></span>}
+      {note && <span className="tile-note">{note}</span>}
+    </div>
+  );
+}

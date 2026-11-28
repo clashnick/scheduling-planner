@@ -1,28 +1,34 @@
 import { useState } from 'react';
-import { goalStats, isGoalComplete, isGoalOverdue, type Goal } from '../../../core/planner';
+import { budgetRollup, formatMoney, goalStats, isGoalComplete, isGoalOverdue, type Category, type Goal } from '../../../core/planner';
 import { href } from '../../app/useHashRoute';
 import { ColorSwatches, nextFreeColor } from './ColorSwatches';
 import { GoalForm, type NewGoal } from './forms';
 import { Timeline } from './Timeline';
-import { BudgetBar, DeadlineChip, ProgressBar, goalColor } from './parts';
+import { DeadlineChip, Tile, goalColor } from './parts';
 import { days, fmtDate } from './text';
 
-export function GoalsPage({ goals, today, onCreate, onColorChange }: { goals: Goal[]; today: string; onCreate: (g: NewGoal) => void; onColorChange: (goalId: string, color: number) => void }) {
+/** Goal cards for one type, with "+ Зорилго нэмэх". */
+export function GoalsPage({ goals, allGoals, categoryId, categories, today, onCreate, onColorChange }: {
+  goals: Goal[]; allGoals: Goal[]; categoryId: string; categories: Category[]; today: string;
+  onCreate: (g: NewGoal) => void; onColorChange: (goalId: string, color: number) => void;
+}) {
   const [adding, setAdding] = useState(false);
   const [recolor, setRecolor] = useState<string | null>(null);
   return (
     <>
       <div className="head-row">
-        <span className="subtle">{goals.length ? `${goals.length} зорилго` : ''}</span>
+        <h2>Зорилгууд</h2>
         <button className="btn primary" onClick={() => setAdding((v) => !v)}>+ Зорилго нэмэх</button>
       </div>
-      {adding && <GoalForm today={today} defaultColor={nextFreeColor(goals.map((g) => g.color))} onCreate={(g) => { setAdding(false); onCreate(g); }} onCancel={() => setAdding(false)} />}
+      {adding && <GoalForm today={today} categories={categories} defaultCategoryId={categoryId} defaultColor={nextFreeColor(allGoals.map((g) => g.color))}
+        onCreate={(g) => { setAdding(false); onCreate(g); }} onCancel={() => setAdding(false)} />}
       {!goals.length ? (
-        <div className="empty"><b>Зорилго алга байна</b>Эхний зорилгоо нэмээд, дуусах хугацааг нь тавина уу. Зорилго дээр дарвал доторх ажлууд карт хэлбэрээр гарна.</div>
+        <div className="empty"><b>Зорилго алга байна</b>Эхний зорилгоо нэмээд, дуусах хугацааг нь тавина уу.</div>
       ) : (
         <div className="goals">
           {goals.map((g) => {
             const s = goalStats(g, today);
+            const m = budgetRollup(g);
             return (
               <div key={g.id} className={isGoalOverdue(g, today) ? 'goal st-over' : 'goal'} style={goalColor(g)}>
                 <div className="goal-head">
@@ -42,16 +48,20 @@ export function GoalsPage({ goals, today, onCreate, onColorChange }: { goals: Go
                     {s.late > 0 && <span className="chip late">{s.late} ажил хоцорсон</span>}
                     {s.soon > 0 && <span className="chip soon">{s.soon} ажил дөхсөн</span>}
                   </div>
-                  <Timeline start={g.start} end={g.deadline} today={today} compact />
-                  <ProgressBar percent={s.percent} />
-                  <div className="count"><span>{s.done} / {s.total} ажил</span><span>{s.percent}%</span></div>
+                  <Timeline start={g.start} end={g.deadline} today={today} done={isGoalComplete(g)} compact />
+                  <div className="tiles">
+                    <Tile label="Явц" value={`${s.done}/${s.total}`} percent={s.percent} note={s.total ? `${s.percent}%` : 'ажил алга'} />
+                    <Tile label="Хоцорсон" value={String(s.late)} note={s.soon ? `${s.soon} дөхсөн` : undefined}
+                      tone={s.late ? 'bad' : s.soon ? 'warn' : undefined} />
+                    <Tile label="Төсөв" value={`${formatMoney(m.planned)} ₮`} percent={m.cap ? m.percent : undefined}
+                      note={m.over ? `${formatMoney(m.overBy)} хэтэрсэн` : m.cap ? `/ ${formatMoney(m.cap)}` : undefined} tone={m.over ? 'bad' : undefined} />
+                  </div>
                   <div className="next">
-                    {s.nextTask ? <>Дараагийн ажил: {s.nextTask.name} <span className="mono">({fmtDate(s.nextTask.start, today)}–{fmtDate(s.nextTask.end, today)})</span></>
-                      : s.total ? 'Бүх ажил дууссан' : 'Ажил нэмээгүй байна'}
+                    {s.nextTask ? <>Дараагийн: <b>{s.nextTask.name}</b> <span className="mono">{fmtDate(s.nextTask.start, today)}–{fmtDate(s.nextTask.end, today)}</span></>
+                      : s.total ? 'Бүх ажил дууссан ✓' : 'Ажил нэмээгүй байна'}
                   </div>
                   </div>
                 </a>
-                <BudgetBar goal={g} />
               </div>
             );
           })}

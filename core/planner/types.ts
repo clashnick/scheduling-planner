@@ -58,9 +58,23 @@ export type GoalExtension = {
   reason: string;
 };
 
+/**
+ * A user-made type that groups goals: Ажил, Хувийн, Freelance…
+ * It has no dates; it only collects goals. Subtasks follow their goal's type.
+ */
+export type Category = {
+  id: string;
+  name: string;
+  /** One emoji from CATEGORY_ICONS. */
+  icon: string;
+  /** Palette slot 0..5. */
+  color: number;
+};
+
 export type Goal = {
   id: string;
   name: string;
+  categoryId: string;
   /** First day of the goal. "From today" goals start on the day they were created. */
   start: ISODate;
   deadline: ISODate;

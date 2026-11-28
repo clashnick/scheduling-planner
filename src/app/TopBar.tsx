@@ -1,62 +1,46 @@
 import type { ReactNode } from 'react';
+import { MenuIcon } from './icons';
 import { goBack } from './nav';
 import { href } from './useHashRoute';
 
 type Props = {
   title: ReactNode;
   /** Show a back arrow (sub-screens). */
-  back?: boolean;
+  back?: boolean | undefined;
   /** Show the main tabs under the title (root screens). */
-  tab?: 'goals' | 'calendar';
-  saving?: 'saving' | 'error' | 'ok';
-  /** Paint the bar in this colour (a goal's identity colour). */
-  color?: string;
-  theme?: 'light' | 'dark';
-  onToggleTheme?: () => void;
-  /** Small line above the title, e.g. the goal a task belongs to. */
-  subtitle?: string;
-  /** Extra buttons on the right (e.g. the tree button). */
+  tab?: 'goals' | 'calendar' | undefined;
+  saving?: 'saving' | 'error' | 'ok' | undefined;
+  /** Paint the bar in this colour (a goal's or type's identity colour). */
+  color?: string | undefined;
+  /** Small line above the title, e.g. the type or goal a screen belongs to. */
+  subtitle?: string | undefined;
+  /** Extra buttons on the right (the view switch). */
   actions?: ReactNode;
+  /** Show ☰ on the left (main screens) and call this when tapped. */
+  onMenu?: (() => void) | undefined;
 };
 
 const BackIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
-const BellIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16zM10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
-);
 
-const SunIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-    <circle cx="12" cy="12" r="4" />
-    <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
-  </svg>
-);
-const MoonIcon = () => (
-  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
-);
 
-export function TopBar({ title, back, tab, saving = 'ok', color, theme, onToggleTheme, subtitle, actions }: Props) {
+export function TopBar({ title, back, tab, saving = 'ok', color, subtitle, actions, onMenu }: Props) {
   return (
     <header className={color ? 'appbar tinted' : 'appbar'} style={color ? ({ '--c': color } as React.CSSProperties) : undefined}>
       <div className="appbar-row">
         {back && <button className="icon-btn" aria-label="Буцах" onClick={goBack}><BackIcon /></button>}
+        {onMenu && <button className="icon-btn" aria-label="Цэс нээх" onClick={onMenu}><MenuIcon /></button>}
         <div className="appbar-title">
           {subtitle ? <div className="two-line"><small className="ellipsis">{subtitle}</small><span className="ellipsis">{title}</span></div> : title}
         </div>
         {saving !== 'ok' && <span className="save-dot" data-state={saving} title={saving === 'error' ? 'Хадгалж чадсангүй' : 'Хадгалж байна…'} />}
         {actions}
-        {onToggleTheme && (
-          <button className="icon-btn" onClick={onToggleTheme}
-            aria-label={theme === 'dark' ? 'Цайвар горим' : 'Бараан горим'} title={theme === 'dark' ? 'Цайвар горим' : 'Бараан горим'}>
-            {theme === 'dark' ? <SunIcon /> : <MoonIcon />}
-          </button>
-        )}
-        {!back && <a className="icon-btn" href={href.alarmTest} aria-label="Сэрүүлэг тест"><BellIcon /></a>}
+
       </div>
       {tab && (
         <nav className="appbar-tabs" aria-label="Харагдац">
-          <a href={href.goals} aria-current={tab === 'goals' ? 'page' : undefined}>Зорилгууд</a>
+          <a href={href.home} aria-current={tab === 'goals' ? 'page' : undefined}>Нүүр</a>
           <a href={href.calendar} aria-current={tab === 'calendar' ? 'page' : undefined}>Календарь</a>
         </nav>
       )}

@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
-import { goalStats, isGoalComplete, type Goal } from '../../../core/planner';
+import { budgetRollup, formatMoney, goalStats, isGoalComplete, type Category, type Goal } from '../../../core/planner';
+import { CategoryChips } from './CategoryForm';
 import { BudgetForm, EditDatesForm, ExtendForm } from './forms';
-import { BudgetBar, DeadlineChip, ProgressBar, goalColor } from './parts';
+import { DeadlineChip, Tile, goalColor } from './parts';
 import { TaskList } from './TaskList';
 import { Timeline } from './Timeline';
 import { days, fmtDate } from './text';
 
-type Mode = 'idle' | 'extend' | 'edit' | 'budget' | 'confirm-delete';
+type Mode = 'idle' | 'more' | 'move' | 'extend' | 'edit' | 'budget' | 'confirm-delete';
 
-export function GoalPage({ goal, today, focusTaskId, onChange, onDelete }: {
-  goal: Goal | undefined; today: string; focusTaskId: string | null;
+export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDelete }: {
+  goal: Goal | undefined; categories: Category[]; today: string; focusTaskId: string | null;
   onChange: (g: Goal) => void; onDelete: (id: string) => void;
 }) {
   const [mode, setMode] = useState<Mode>('idle');
@@ -20,45 +21,65 @@ export function GoalPage({ goal, today, focusTaskId, onChange, onDelete }: {
   if (!goal) return <div className="empty"><b>Зорилго олдсонгүй</b>Устгагдсан эсвэл холбоос буруу байна.</div>;
 
   const s = goalStats(goal, today);
+  const money = budgetRollup(goal);
   const close = () => setMode('idle');
   return (
     <>
-      <div className="gh gh-card" style={goalColor(goal)}>
-        <Timeline start={goal.start} end={goal.deadline} today={today} />
-        <div className="meta">
-          <span className="chip mono">Дуусах: {fmtDate(goal.deadline, today)}</span>
+      <div className="sum-card" style={goalColor(goal)}>
+        <div className="sum-head">
           <DeadlineChip stats={s} complete={isGoalComplete(goal)} />
-          <span className="muted">{s.done} / {s.total} ажил дууссан</span>
+          <span className="mono">{fmtDate(goal.start, today)} → {fmtDate(goal.deadline, today)}</span>
         </div>
-        <ProgressBar percent={s.percent} />
-        <BudgetBar goal={goal} />
+        <Timeline start={goal.start} end={goal.deadline} today={today} done={isGoalComplete(goal)} />
+        <div className="tiles">
+          <Tile label="Хугацаа" value={s.daysLeft >= 0 ? days(s.daysLeft) : `${days(-s.daysLeft)}`}
+            note={s.daysLeft >= 0 ? 'үлдсэн' : 'хэтэрсэн'} tone={s.daysLeft < 0 && !isGoalComplete(goal) ? 'bad' : s.daysLeft <= 7 ? 'warn' : undefined} />
+          <Tile label="Явц" value={`${s.done}/${s.total}`} percent={s.percent} note={`${s.percent}%`} />
+          <Tile label="Төсөв" value={`${formatMoney(money.planned)} ₮`}
+            percent={money.cap ? money.percent : undefined}
+            note={money.over ? `${formatMoney(money.overBy)} ₮ хэтэрсэн` : money.cap ? `/ ${formatMoney(money.cap)} ₮` : 'нийт тавиагүй'}
+            tone={money.over ? 'bad' : undefined} />
+        </div>
         {s.plannedOverrun > 0 && s.lastEnd && (
-          <div className="banner">Төлөвлөсөн ажлууд зорилгын дуусах хугацаанаас (<span className="mono">{fmtDate(goal.deadline, today)}</span>) <b>{days(s.plannedOverrun)}</b> хэтэрч байна. Сүүлийн ажил <span className="mono">{fmtDate(s.lastEnd, today)}</span> хүртэл.</div>
+          <div className="banner">Ажлууд дуусах хугацаанаас <b>{days(s.plannedOverrun)}</b> хэтэрч байна (сүүлийнх нь <span className="mono">{fmtDate(s.lastEnd, today)}</span>).</div>
         )}
-        {mode === 'idle' && (
-          <div className="row">
-            <button className="btn small" onClick={() => setMode('extend')}>Хугацаа сунгах</button>
-            <button className="btn small" onClick={() => setMode('edit')}>Хугацаа засах</button>
-            <button className="btn small text" onClick={() => setMode('budget')}>Төсөв</button>
-            <button className="btn small text" onClick={() => setMode('confirm-delete')}>Устгах</button>
+        {(mode === 'idle' || mode === 'more') && (
+          <div className="task-actions">
+            <button className="act" onClick={() => setMode('extend')}>Хугацаа сунгах</button>
+            <button className="act" onClick={() => setMode('edit')}>Хугацаа засах</button>
+            <button className="act more" aria-expanded={mode === 'more'} aria-label="Бусад үйлдэл" onClick={() => setMode(mode === 'more' ? 'idle' : 'more')}>⋯</button>
           </div>
         )}
-        {mode === 'extend' && <ExtendForm goal={goal} today={today} onDone={(g) => { close(); onChange(g); }} onCancel={close} />}
-        {mode === 'edit' && <EditDatesForm start={goal.start} end={goal.deadline} today={today} endKey="deadline" onSave={(st, en) => { close(); onChange({ ...goal, start: st, deadline: en }); }} onCancel={close} />}
-        {mode === 'budget' && <BudgetForm label="Зорилгын нийт төсөв" value={goal.budget} onSave={(n) => { close(); onChange({ ...goal, budget: n }); }} onCancel={close} />}
-        {mode === 'confirm-delete' && (
-          <div className="confirm"><span>Зорилгыг бүх ажилтай нь устгах уу?</span>
-            <button className="btn danger small" onClick={() => onDelete(goal.id)}>Тийм, устга</button>
-            <button className="btn small" onClick={close}>Болих</button></div>
+        {mode === 'more' && (
+          <div className="task-actions sub">
+            <button className="act" onClick={() => setMode('move')}>Төрөл солих</button>
+            <button className="act" onClick={() => setMode('budget')}>Төсөв засах</button>
+            <button className="act danger" onClick={() => setMode('confirm-delete')}>Устгах</button>
+          </div>
         )}
+        <div className="task-forms">
+          {mode === 'move' && (
+            <div className="pp"><label className="subtle">Аль төрөлд шилжүүлэх вэ?</label>
+              <CategoryChips categories={categories} value={goal.categoryId} onChange={(id) => { close(); onChange({ ...goal, categoryId: id }); }} />
+              <div className="row"><button className="btn small" onClick={close}>Болих</button></div></div>
+          )}
+          {mode === 'extend' && <ExtendForm goal={goal} today={today} onDone={(g) => { close(); onChange(g); }} onCancel={close} />}
+          {mode === 'edit' && <EditDatesForm start={goal.start} end={goal.deadline} today={today} endKey="deadline" onSave={(st, en) => { close(); onChange({ ...goal, start: st, deadline: en }); }} onCancel={close} />}
+          {mode === 'budget' && <BudgetForm label="Зорилгын нийт төсөв" value={goal.budget} onSave={(n) => { close(); onChange({ ...goal, budget: n }); }} onCancel={close} />}
+          {mode === 'confirm-delete' && (
+            <div className="confirm"><span>Зорилгыг бүх ажилтай нь устгах уу?</span>
+              <button className="btn danger small" onClick={() => onDelete(goal.id)}>Тийм, устга</button>
+              <button className="btn small" onClick={close}>Болих</button></div>
+          )}
+        </div>
       </div>
 
       {goal.extensions.length > 0 && (
-        <div className="hist" style={{ marginBottom: 18 }}><h4>Зорилгын хугацаа сунгасан түүх</h4><ul>
+        <details className="hist-d" style={{ marginBottom: 18 }}><summary>Хугацаа сунгасан түүх ({goal.extensions.length})</summary><ul>
           {goal.extensions.map((e, i) => (
             <li key={i}><span className="mono">{fmtDate(e.fromDeadline, today)} → {fmtDate(e.toDeadline, today)}</span> · +{days(e.days)} · {e.reason} <span className="when">({fmtDate(e.on, today)})</span></li>
           ))}
-        </ul></div>
+        </ul></details>
       )}
 
       <TaskList goalId={goal.id} container={goal} parentStart={goal.start} color={`var(--g${goal.color % 6})`} today={today}

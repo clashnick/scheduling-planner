@@ -1,35 +1,49 @@
-import type { Goal, Task } from '../../core/planner';
-import type { PlannerRepository } from '../ports/PlannerRepository';
+import { DEFAULT_CATEGORIES, type Category, type Goal, type Task } from '../../core/planner';
+import type { PlannerData, PlannerRepository } from '../ports/PlannerRepository';
 
-const KEY = 'planner.goals.v1';
+const GOALS = 'planner.goals.v1';
+const CATEGORIES = 'planner.categories.v1';
 
 /** Tasks saved before subtasks existed have no `tasks` array. */
 function withSubtasks(t: Task): Task {
   return { ...t, tasks: Array.isArray(t.tasks) ? t.tasks.map(withSubtasks) : [] };
 }
 
-/** Goals saved before `start` existed: use the earliest task start, else the deadline. */
-function withStart(raw: Goal): Goal {
-  const g = { ...raw, tasks: raw.tasks.map(withSubtasks) };
-  if (g.start) return g;
-  const first = g.tasks.reduce<string | null>((m, t) => (m === null || t.start < m ? t.start : m), null);
-  return { ...g, start: first && first < g.deadline ? first : g.deadline };
+/** Bring goals saved by older versions up to date. */
+function upgradeGoal(raw: Goal & { kind?: string }, categoryIds: Set<string>): Goal {
+  const { kind, ...g0 } = raw;
+  const g: Goal = { ...g0, tasks: (raw.tasks ?? []).map(withSubtasks) };
+  // before types existed: kind 'work' / 'personal' → the matching default type
+  if (!g.categoryId || !categoryIds.has(g.categoryId)) g.categoryId = kind === 'work' ? 'work' : 'personal';
+  // before `start` existed: earliest task start, else the deadline
+  if (!g.start) {
+    const first = g.tasks.reduce<string | null>((m, t) => (m === null || t.start < m ? t.start : m), null);
+    g.start = first && first < g.deadline ? first : g.deadline;
+  }
+  return g;
 }
 
-/** Adapter: keeps goals in this browser only. Replaced by a Supabase adapter in step B. */
+/** Adapter: keeps everything in this browser / phone only. Replaced by a Supabase adapter in step B. */
 export function createLocalPlannerRepository(storage: Storage = window.localStorage): PlannerRepository {
+  const read = (key: string): unknown => {
+    try { return JSON.parse(storage.getItem(key) ?? 'null'); } catch { return null; }
+  };
   return {
-    async load() {
-      try {
-        const raw = storage.getItem(KEY);
-        const data: unknown = raw ? JSON.parse(raw) : [];
-        return Array.isArray(data) ? (data as Goal[]).map(withStart) : [];
-      } catch {
-        return [];
+    async load(): Promise<PlannerData> {
+      const rawCats = read(CATEGORIES);
+      let categories: Category[] = Array.isArray(rawCats) && rawCats.length ? (rawCats as Category[]) : DEFAULT_CATEGORIES;
+      const rawGoals = read(GOALS);
+      const ids = new Set(categories.map((c) => c.id));
+      const goals = Array.isArray(rawGoals) ? (rawGoals as Goal[]).map((g) => upgradeGoal(g, ids)) : [];
+      // a goal pointing at a default type that was never saved: make sure the type exists
+      for (const d of DEFAULT_CATEGORIES) {
+        if (!ids.has(d.id) && goals.some((g) => g.categoryId === d.id)) categories = [...categories, d];
       }
+      return { goals, categories };
     },
-    async save(goals) {
-      storage.setItem(KEY, JSON.stringify(goals));
+    async save({ goals, categories }) {
+      storage.setItem(GOALS, JSON.stringify(goals));
+      storage.setItem(CATEGORIES, JSON.stringify(categories));
     },
   };
 }

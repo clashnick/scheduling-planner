@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { countTasks, diffDays, durationDays, formatMoney, taskState, type Container, type Task } from '../../../core/planner';
+import { budgetRollup, countTasks, diffDays, durationDays, formatMoney, taskState, type Container, type Task } from '../../../core/planner';
 import { href } from '../../app/useHashRoute';
 import { BudgetForm, EditDatesForm, PostponeForm } from './forms';
-import { TaskStatusChip } from './parts';
+import { TaskStatusChip, Tile } from './parts';
+import { Timeline } from './Timeline';
 import { days, fmtDate } from './text';
 
-type Mode = 'idle' | 'postpone' | 'edit' | 'budget' | 'confirm-delete';
+type Mode = 'idle' | 'more' | 'postpone' | 'edit' | 'budget' | 'confirm-delete';
 
 /**
  * One task in a list. `container` is what holds it and its siblings (the goal, or a parent task);
@@ -21,66 +22,82 @@ export function TaskCard({ goalId, container, task, today, flash, color, parentO
   const postponed = task.history.some((h) => h.type === 'postpone');
   const shifted = task.history.some((h) => h.type === 'shift');
   const sub = countTasks(task.tasks);
+  const money = budgetRollup({ tasks: task.tasks, budget: task.budget });
   const nameOf = (id: string) => container.tasks.find((t) => t.id === id)?.name ?? '—';
   const replace = (t: Task) => onTasksChange(container.tasks.map((x) => (x.id === t.id ? t : x)));
   const close = () => setMode('idle');
+  const open = href.taskScreen(goalId, task.id);
+
+  const timeNote = task.done
+    ? (task.doneOn ? `${fmtDate(task.doneOn, today)}-нд дууссан` : 'дууссан')
+    : st === 'late' ? `${days(-left)} хоцорсон`
+    : st === 'wait' ? `${fmtDate(task.start, today)}-нд эхэлнэ`
+    : left === 0 ? 'өнөөдөр дуусна' : `${days(left)} үлдсэн`;
 
   const cls = ['task', task.done && 'done', st === 'soon' && 'st-soon', st === 'late' && 'st-late', flash && 'flash'].filter(Boolean).join(' ');
   return (
     <li className={cls} id={`task-${task.id}`} style={{ '--c': color } as React.CSSProperties}>
-      <a className="task-open" href={href.taskScreen(goalId, task.id)}>
-        <div className="top-line">
-          <h3>{task.name}</h3>
+      <div className="task-head">
+        <button className={task.done ? 'ck on' : 'ck'} aria-label={task.done ? 'Дуусаагүй болгох' : 'Дууссан гэж тэмдэглэх'}
+          onClick={() => replace({ ...task, done: !task.done, doneOn: task.done ? null : today })}>{task.done ? '✓' : ''}</button>
+        <a className="task-name" href={open}>{task.name}</a>
+        <TaskStatusChip task={task} today={today} />
+      </div>
+
+      <a className="task-body" href={open}>
+        <Timeline start={task.start} end={task.end} today={today} done={task.done} compact />
+        <div className="tiles">
+          <Tile label="Хугацаа" value={days(durationDays(task.start, task.end))} note={timeNote} tone={st === 'late' ? 'bad' : st === 'soon' ? 'warn' : undefined} />
+          <Tile label="Дэд ажил" value={sub.total ? `${sub.done}/${sub.total}` : '—'} percent={sub.total ? (sub.done / sub.total) * 100 : undefined}
+            note={sub.total ? undefined : 'нэмэх ›'} />
+          <Tile label="Төсөв" value={task.budget ? `${formatMoney(task.budget)} ₮` : '—'}
+            note={money.planned ? `дэд: ${formatMoney(money.planned)} ₮` : undefined} tone={money.over ? 'bad' : undefined} />
+        </div>
+        {(postponed || shifted || (!task.done && parentOverdue)) && (
           <div className="chips">
-            <TaskStatusChip task={task} today={today} />
-            {!task.done && parentOverdue && <span className="chip over">Хугацаа хэтэрсэн</span>}
+            {!task.done && parentOverdue && <span className="chip over">Дээд хугацаа хэтэрсэн</span>}
             {postponed && <span className="chip warn">Хойшилсон</span>}
             {!postponed && shifted && <span className="chip">Шилжсэн</span>}
           </div>
-        </div>
-        <div className="dates">
-          <span>{fmtDate(task.start, today)} → {fmtDate(task.end, today)}</span>
-          <span className="len">{days(durationDays(task.start, task.end))}
-            {!task.done && st !== 'late' && st !== 'wait' && ` · ${left === 0 ? 'өнөөдөр дуусна' : `${days(left)} үлдсэн`}`}</span>
-        </div>
-        <div className="subrow">
-          {sub.total ? <span>Дэд ажил: <b>{sub.done} / {sub.total}</b></span> : <span className="muted">Дэд ажил нэмэх</span>}
-          <span aria-hidden="true">›</span>
-        </div>
+        )}
       </a>
-      <div className="stamps">
-        <span>Төсөв: <b>{task.budget ? `${formatMoney(task.budget)} ₮` : 'тавиагүй'}</b></span>
-        {task.done && task.doneOn && (
-          <span>Хийгдсэн: <b>{fmtDate(task.doneOn, today)}</b>{task.doneOn > task.end && ` (+${days(diffDays(task.doneOn, task.end))} хоцорсон)`}</span>
+
+      {task.history.length > 0 && (
+        <details className="hist-d">
+          <summary>Хойшлуулсан түүх ({task.history.length})</summary>
+          <ul>
+            {task.history.map((h, i) => h.type === 'shift' ? (
+              <li key={i} className="sys"><span className="mono">{fmtDate(h.fromStart, today)} → {fmtDate(h.toStart, today)}</span> · «{nameOf(h.causeTaskId)}» хойшилсон тул +{days(h.days)}</li>
+            ) : (
+              <li key={i}><span className="mono">{fmtDate(h.fromEnd, today)} → {fmtDate(h.toEnd, today)}</span> · +{days(h.days)} · {h.reason} <span className="when">({fmtDate(h.on, today)})</span></li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {(mode === 'idle' || mode === 'more') && (
+        <div className="task-actions">
+          {!task.done && <button className="act" onClick={() => setMode('postpone')}>Хойшлуулах</button>}
+          <button className="act" onClick={() => setMode('edit')}>Хугацаа засах</button>
+          <button className="act more" aria-expanded={mode === 'more'} aria-label="Бусад үйлдэл" onClick={() => setMode(mode === 'more' ? 'idle' : 'more')}>⋯</button>
+        </div>
+      )}
+      {mode === 'more' && (
+        <div className="task-actions sub">
+          <button className="act" onClick={() => setMode('budget')}>Төсөв засах</button>
+          <button className="act danger" onClick={() => setMode('confirm-delete')}>Устгах</button>
+        </div>
+      )}
+      <div className="task-forms">
+        {mode === 'postpone' && <PostponeForm goal={container} task={task} today={today} onDone={(ts) => { close(); onTasksChange(ts); }} onCancel={close} />}
+        {mode === 'edit' && <EditDatesForm start={task.start} end={task.end} today={today} endKey="end" onSave={(s, e) => { close(); replace({ ...task, start: s, end: e }); }} onCancel={close} />}
+        {mode === 'budget' && <BudgetForm label="Ажлын төсөв" value={task.budget} onSave={(n) => { close(); replace({ ...task, budget: n }); }} onCancel={close} />}
+        {mode === 'confirm-delete' && (
+          <div className="confirm"><span>{sub.total ? `${sub.total} дэд ажилтай нь устгах уу?` : 'Энэ ажлыг устгах уу?'}</span>
+            <button className="btn danger small" onClick={() => onTasksChange(container.tasks.filter((t) => t.id !== task.id))}>Тийм, устга</button>
+            <button className="btn small" onClick={close}>Болих</button></div>
         )}
       </div>
-      {task.history.length > 0 && (
-        <div className="hist"><h4>Хойшлуулсан түүх</h4><ul>
-          {task.history.map((h, i) => h.type === 'shift' ? (
-            <li key={i} className="sys"><span className="mono">{fmtDate(h.fromStart, today)}–{fmtDate(h.fromEnd, today)} → {fmtDate(h.toStart, today)}–{fmtDate(h.toEnd, today)}</span> · «{nameOf(h.causeTaskId)}» хойшилсон тул +{days(h.days)} шилжсэн</li>
-          ) : (
-            <li key={i}><span className="mono">{fmtDate(h.fromEnd, today)} → {fmtDate(h.toEnd, today)}</span> · +{days(h.days)} · {h.reason} <span className="when">({fmtDate(h.on, today)})</span></li>
-          ))}
-        </ul></div>
-      )}
-      {mode === 'postpone' && <PostponeForm goal={container} task={task} today={today} onDone={(ts) => { close(); onTasksChange(ts); }} onCancel={close} />}
-      {mode === 'edit' && <EditDatesForm start={task.start} end={task.end} today={today} endKey="end" onSave={(s, e) => { close(); replace({ ...task, start: s, end: e }); }} onCancel={close} />}
-      {mode === 'budget' && <BudgetForm label="Ажлын төсөв" value={task.budget} onSave={(n) => { close(); replace({ ...task, budget: n }); }} onCancel={close} />}
-      {mode === 'confirm-delete' && (
-        <div className="confirm"><span>{sub.total ? `Энэ ажлыг ${sub.total} дэд ажилтай нь устгах уу?` : 'Энэ ажлыг устгах уу?'}</span>
-          <button className="btn danger small" onClick={() => onTasksChange(container.tasks.filter((t) => t.id !== task.id))}>Тийм, устга</button>
-          <button className="btn small" onClick={close}>Болих</button></div>
-      )}
-      {mode === 'idle' && (
-        <div className="row">
-          {!task.done && <button className="btn small" onClick={() => setMode('postpone')}>Хойшлуулах</button>}
-          <button className="btn small" onClick={() => replace({ ...task, done: !task.done, doneOn: task.done ? null : today })}>
-            {task.done ? 'Дуусаагүй болгох' : 'Дууссан'}</button>
-          <button className="btn small text" onClick={() => setMode('edit')}>Хугацаа засах</button>
-          <button className="btn small text" onClick={() => setMode('budget')}>Төсөв</button>
-          <button className="btn small text" onClick={() => setMode('confirm-delete')}>Устгах</button>
-        </div>
-      )}
     </li>
   );
 }
