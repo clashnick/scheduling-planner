@@ -23,7 +23,15 @@ function upgradeGoal(raw: Goal & { kind?: string }, categoryIds: Set<string>): G
   return g;
 }
 
-/** Adapter: keeps everything in this browser / phone only. Replaced by a Supabase adapter in step B. */
+/** True when an older version left planner data in localStorage. */
+export function hasLocalPlannerData(storage: Storage = window.localStorage): boolean {
+  return storage.getItem(GOALS) !== null || storage.getItem(CATEGORIES) !== null;
+}
+
+/**
+ * Adapter: the original localStorage format (v1). Now only read once, to move
+ * old data into the synced store (see browserStateStorage.ts).
+ */
 export function createLocalPlannerRepository(storage: Storage = window.localStorage): PlannerRepository {
   const read = (key: string): unknown => {
     try { return JSON.parse(storage.getItem(key) ?? 'null'); } catch { return null; }

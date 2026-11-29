@@ -1,0 +1,65 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { pickRow, type Change, type EventRow, type TableName } from '../../core/sync';
+import { RemoteError, type PlannerRemote } from '../sync/plannerSync';
+
+const TABLES: TableName[] = ['categories', 'goals', 'tasks'];
+const PAGE = 1000;
+/** Pull a little earlier than the cursor: rows committed at the same moment are not missed. Merging twice is harmless. */
+const OVERLAP_MS = 30_000;
+
+type PgError = { message: string; code?: string } | null;
+
+/** PostgREST errors carry a code ('23514', '42501', 'PGRST…'); a failed fetch has none. */
+function check(error: PgError) {
+  if (!error) return;
+  throw new RemoteError(error.code ? 'rejected' : 'network', error.message);
+}
+
+const iso = (v: unknown) => (v ? new Date(String(v)).toISOString() : null);
+
+/** Adapter: the planner tables in Supabase (see supabase/migrations/0002_planner.sql). */
+export function createSupabasePlannerRemote(db: SupabaseClient): PlannerRemote {
+  return {
+    async push(changes: Change[], events: EventRow[]) {
+      for (const table of TABLES) {
+        const rows = changes.filter((c) => c.table === table).map((c) => c.row);
+        if (rows.length) check((await db.from(table).upsert(rows, { onConflict: 'id' })).error);
+      }
+      if (events.length) {
+        check((await db.from('events').upsert(events, { onConflict: 'client_id', ignoreDuplicates: true })).error);
+      }
+    },
+
+    async pull(userId: string, since: string | null) {
+      const from = since ? new Date(Date.parse(since) - OVERLAP_MS).toISOString() : null;
+      const rows: Change[] = [];
+      let cursor = since;
+      for (const table of TABLES) {
+        for (let offset = 0; ; offset += PAGE) {
+          let q = db.from(table).select('*').order('updated_at').order('id').range(offset, offset + PAGE - 1);
+          if (table !== 'tasks') q = q.eq('owner_id', userId);   // tasks: RLS + merge keep only this account's goals
+          if (from) q = q.gt('updated_at', from);
+          const { data, error } = await q;
+          check(error);
+          for (const r of (data ?? []) as Record<string, unknown>[]) {
+            const meta = { changed_at: iso(r.changed_at)!, deleted_at: iso(r.deleted_at) };
+            rows.push({ table, row: { ...pickRow(table as 'tasks', r), ...meta } } as Change);
+            const u = iso(r.updated_at);
+            if (u && (!cursor || u > cursor)) cursor = u;
+          }
+          if (!data || data.length < PAGE) break;
+        }
+      }
+      return { rows, cursor };
+    },
+
+    subscribe(userId: string, onChange: () => void) {
+      const channel = db.channel(`planner-${userId}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'categories', filter: `owner_id=eq.${userId}` }, onChange)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'goals', filter: `owner_id=eq.${userId}` }, onChange)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'tasks' }, onChange)
+        .subscribe();
+      return () => { void db.removeChannel(channel); };
+    },
+  };
+}

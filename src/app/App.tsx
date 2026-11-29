@@ -3,8 +3,10 @@ import { App as NativeApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { findPath, updateTask, type Goal } from '../../core/planner';
-import { createLocalPlannerRepository } from '../adapters/localPlannerRepository';
 import { AlarmTestPage } from '../modules/alarms/AlarmTestPage';
+import { signOut, useUser } from '../modules/account/auth';
+import { AuthPage } from '../modules/account/AuthPage';
+import { SyncBanner } from '../modules/account/SyncBanner';
 import { CalendarPage } from '../modules/calendar/CalendarPage';
 import { plannerCalendarData } from '../modules/planner/calendarProvider';
 import { CategoryPage } from '../modules/planner/CategoryPage';
@@ -16,6 +18,7 @@ import { TaskPage } from '../modules/planner/TaskPage';
 import { TreePage } from '../modules/planner/TreePage';
 import { allNode, categoryNode, goalNode } from '../modules/planner/treeModel';
 import { usePlanner } from '../modules/planner/usePlanner';
+import { openPlannerSync } from '../sync/plannerStore';
 import { Drawer } from './Drawer';
 import { goBack } from './nav';
 import { useTheme } from './theme';
@@ -23,14 +26,14 @@ import { CardTreeIcon, ListIcon, TopBar, TreeIcon } from './TopBar';
 import { href, useHashRoute, type View } from './useHashRoute';
 import { useToday } from './useToday';
 
-const repo = createLocalPlannerRepository();
 const Missing = ({ what }: { what: string }) => <div className="empty"><b>{what} олдсонгүй</b>Устгагдсан эсвэл холбоос буруу байна.</div>;
 
 export function App() {
   const route = useHashRoute();
   const today = useToday();
   const { theme, toggle: toggleTheme } = useTheme();
-  const { goals, categories, saveState, update, updateGoal, updateCategories } = usePlanner(repo);
+  const { sync, goals, categories, status, update, updateGoal, updateCategories } = usePlanner(openPlannerSync);
+  const user = useUser();
   const [menuOpen, setMenuOpen] = useState(false);
   const all = goals ?? [];
   const calendar = useMemo(() => plannerCalendarData(all, today), [all, today]);
@@ -62,7 +65,19 @@ export function App() {
   const recolorGoal = (id: string, color: number) => updateGoal(id, (g) => ({ ...g, color }));
   const saveGoal = (g: Goal) => updateGoal(g.id, () => g);
 
-  const saving = saveState === 'error' ? 'error' : saveState === 'saving' ? 'saving' : 'ok';
+  // dot in the top bar: uploading right now
+  const saving = status?.online && status.pending > 0 && status.phase === 'syncing' ? 'saving' : 'ok';
+
+  const doSignOut = async () => {
+    if (!sync) return;
+    setMenuOpen(false);
+    if (sync.current.status.pending) await sync.syncNow();
+    const left = sync.current.status.pending;
+    if (left && !window.confirm(`${left} өөрчлөлт серверт хараахан очоогүй байна. Одоо гарвал тэдгээр нь устна. Гарах уу?`)) return;
+    await sync.discard();
+    await signOut();
+    window.location.replace(href.home);
+  };
   const goalId = route.name === 'goal' || route.name === 'task' ? route.goalId : null;
   const goal = goalId ? all.find((g) => g.id === goalId) : undefined;
   const category = route.name === 'category' ? categories.find((c) => c.id === route.categoryId)
@@ -119,6 +134,10 @@ export function App() {
     body = <CalendarPage data={calendar} today={today}
       groups={all.map((g) => ({ id: g.id, name: g.name, color: `var(--g${g.color % 6})`, typeId: g.categoryId }))}
       types={categories.map((c) => ({ id: c.id, name: c.name, color: `var(--g${c.color % 6})`, icon: <CategoryIcon name={c.icon} size={15} /> }))} />;
+  } else if (route.name === 'auth') {
+    bar = <TopBar back title="Бүртгэл" />;
+    body = user ? <div className="empty"><b>Нэвтэрсэн байна</b>{user.email}</div>
+      : <AuthPage onDone={() => window.location.replace(href.home)} />;
   } else {
     bar = <TopBar back title="Сэрүүлэг тест" />;
     body = <AlarmTestPage />;
@@ -127,9 +146,12 @@ export function App() {
   return (
     <>
       {bar}
+      <SyncBanner status={status} onRetry={() => void sync?.syncNow()} />
       <main className="wrap">{body}</main>
       <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} theme={theme} onToggleTheme={toggleTheme}
-        current={route.name === 'home' ? 'home' : route.name === 'calendar' ? 'calendar' : 'other'} />
+        current={route.name === 'home' ? 'home' : route.name === 'calendar' ? 'calendar' : 'other'}
+        email={user === undefined ? undefined : user?.email ?? null} status={status}
+        onSyncNow={() => void sync?.syncNow()} onSignOut={() => void doSignOut()} />
     </>
   );
 }

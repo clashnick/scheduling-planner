@@ -10,7 +10,8 @@ export type Route =
   | { name: 'goal'; goalId: string; view: View; focusTaskId: string | null }
   | { name: 'task'; goalId: string; taskId: string }
   | { name: 'calendar' }
-  | { name: 'alarm-test' };
+  | { name: 'alarm-test' }
+  | { name: 'auth' };
 
 const viewOf = (s: string | undefined): View => (s === 'tree' ? 'tree' : s === 'map' ? 'map' : 'list');
 const dec = decodeURIComponent;
@@ -19,6 +20,7 @@ export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#/, '');
   if (h === 'calendar') return { name: 'calendar' };
   if (h === 'alarm-test') return { name: 'alarm-test' };
+  if (h === 'auth') return { name: 'auth' };
   let m = /^goal\/([^/]+)\/t\/(.+)$/.exec(h);
   if (m) return { name: 'task', goalId: dec(m[1]!), taskId: dec(m[2]!) };
   m = /^goal\/([^/]+)\/task\/(.+)$/.exec(h);
@@ -40,6 +42,7 @@ export const href = {
   homeView: (v: View) => withView('#home', v),
   calendar: '#calendar',
   alarmTest: '#alarm-test',
+  auth: '#auth',
   category: (id: string) => `#type/${enc(id)}`,
   categoryView: (id: string, v: View) => withView(`#type/${enc(id)}`, v),
   goal: (id: string) => `#goal/${enc(id)}`,

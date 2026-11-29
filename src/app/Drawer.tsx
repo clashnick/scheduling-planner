@@ -1,12 +1,21 @@
 import { useEffect } from 'react';
-import { BellIcon, CalendarIcon, MoonIcon, SunIcon, TargetIcon, UserIcon } from './icons';
+import { syncLine } from '../modules/account/SyncBanner';
+import type { SyncStatus } from '../sync/plannerSync';
+import { BellIcon, CalendarIcon, LoginIcon, LogoutIcon, MoonIcon, SunIcon, SyncIcon, TargetIcon, UserIcon } from './icons';
 import type { Theme } from './theme';
 import { href } from './useHashRoute';
 
-type Props = { open: boolean; onClose: () => void; theme: Theme; onToggleTheme: () => void; current: 'home' | 'calendar' | 'other' };
+type Props = {
+  open: boolean; onClose: () => void; theme: Theme; onToggleTheme: () => void; current: 'home' | 'calendar' | 'other';
+  /** Signed-in email; null = guest; undefined = still checking. */
+  email: string | null | undefined;
+  status: SyncStatus | null;
+  onSyncNow: () => void;
+  onSignOut: () => void;
+};
 
-/** Side menu opened from ☰: its own window for account, views and settings. Types live on the main screen. */
-export function Drawer({ open, onClose, theme, onToggleTheme, current }: Props) {
+/** Side menu opened from ☰: account, views and settings. Types live on the main screen. */
+export function Drawer({ open, onClose, theme, onToggleTheme, current, email, status, onSyncNow, onSignOut }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -20,11 +29,19 @@ export function Drawer({ open, onClose, theme, onToggleTheme, current }: Props) 
       <nav className="drawer-panel" aria-label="Цэс">
         <div className="drawer-account">
           <span className="avatar"><UserIcon /></span>
-          <div>
-            <b>Нэвтрээгүй</b>
-            <span>Өгөгдөл зөвхөн энэ төхөөрөмж дээр хадгалагдаж байна. Бүртгэл удахгүй нэмэгдэнэ.</span>
+          <div className="drawer-account-text">
+            {email
+              ? <><b className="ellipsis">{email}</b><span>{status ? syncLine(status) : 'Ачаалж байна…'}</span></>
+              : <><b>Нэвтрээгүй</b><span>Өгөгдөл зөвхөн энэ төхөөрөмж дээр хадгалагдаж байна.</span></>}
           </div>
         </div>
+        {email === null && (
+          <a className="drawer-item" href={href.auth} onClick={onClose}><LoginIcon /><span>Нэвтрэх / Бүртгүүлэх</span></a>
+        )}
+        {email && <>
+          <button className="drawer-item" onClick={onSyncNow} disabled={status?.phase === 'syncing'}><SyncIcon /><span>Одоо синк хийх</span></button>
+          <button className="drawer-item" onClick={onSignOut}><LogoutIcon /><span>Гарах</span></button>
+        </>}
 
         <h4>Харагдац</h4>
         <a className={current === 'home' ? 'drawer-item on' : 'drawer-item'} href={href.home} onClick={onClose}><TargetIcon /><span>Нүүр</span></a>
@@ -37,7 +54,7 @@ export function Drawer({ open, onClose, theme, onToggleTheme, current }: Props) 
         </button>
         <a className="drawer-item" href={href.alarmTest} onClick={onClose}><BellIcon /><span>Сэрүүлэг тест</span></a>
 
-        <p className="drawer-foot">Зорилгын төлөвлөгөө · v0.1</p>
+        <p className="drawer-foot">Зорилгын төлөвлөгөө · v0.2</p>
       </nav>
     </div>
   );

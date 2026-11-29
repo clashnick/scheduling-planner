@@ -1,39 +1,32 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import type { Category, Goal } from '../../../core/planner';
-import type { PlannerData, PlannerRepository } from '../../ports/PlannerRepository';
+import type { PlannerData } from '../../ports/PlannerRepository';
+import type { PlannerSync } from '../../sync/plannerSync';
 
-export type SaveState = 'loading' | 'saved' | 'saving' | 'error';
+const noop = () => () => {};
 
-/** Holds goals and types in memory and writes every change through the repository port. */
-export function usePlanner(repo: PlannerRepository) {
-  const [data, setData] = useState<PlannerData | null>(null);
-  const [saveState, setSaveState] = useState<SaveState>('loading');
-  const latest = useRef<PlannerData>({ goals: [], categories: [] });
+/** Opens the sync engine once and gives the screens its data plus helpers to change it. */
+export function usePlanner(open: () => Promise<PlannerSync>) {
+  const [sync, setSync] = useState<PlannerSync | null>(null);
+  useEffect(() => { let alive = true; void open().then((s) => { if (alive) setSync(s); }); return () => { alive = false; }; }, [open]);
 
-  useEffect(() => {
-    let alive = true;
-    repo.load().then((d) => {
-      if (!alive) return;
-      latest.current = d;
-      setData(d);
-      setSaveState('saved');
-    });
-    return () => { alive = false; };
-  }, [repo]);
+  const subscribe = useCallback((fn: () => void) => (sync ? sync.subscribe(fn) : noop()), [sync]);
+  const snap = useSyncExternalStore(subscribe, () => sync?.current ?? null);
 
-  const commit = useCallback((next: PlannerData) => {
-    latest.current = next;
-    setData(next);
-    setSaveState('saving');
-    repo.save(next).then(() => setSaveState('saved'), () => setSaveState('error'));
-  }, [repo]);
-
-  const update = useCallback((fn: (goals: Goal[]) => Goal[]) =>
-    commit({ ...latest.current, goals: fn(latest.current.goals) }), [commit]);
+  const commit = useCallback((fn: (d: PlannerData) => PlannerData) => {
+    if (sync) sync.commit(fn(sync.current.data));
+  }, [sync]);
+  const update = useCallback((fn: (goals: Goal[]) => Goal[]) => commit((d) => ({ ...d, goals: fn(d.goals) })), [commit]);
   const updateGoal = useCallback((id: string, fn: (g: Goal) => Goal) =>
     update((gs) => gs.map((g) => (g.id === id ? fn(g) : g))), [update]);
   const updateCategories = useCallback((fn: (cs: Category[]) => Category[]) =>
-    commit({ ...latest.current, categories: fn(latest.current.categories) }), [commit]);
+    commit((d) => ({ ...d, categories: fn(d.categories) })), [commit]);
 
-  return { goals: data?.goals ?? null, categories: data?.categories ?? [], saveState, update, updateGoal, updateCategories };
+  return {
+    sync,
+    goals: snap?.data.goals ?? null,
+    categories: snap?.data.categories ?? [],
+    status: snap?.status ?? null,
+    update, updateGoal, updateCategories,
+  };
 }

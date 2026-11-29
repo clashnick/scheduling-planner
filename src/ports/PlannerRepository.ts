@@ -1,6 +1,6 @@
-import type { Category, Goal } from '../../core/planner';
+import type { PlannerData } from '../../core/sync';
 
-export type PlannerData = { goals: Goal[]; categories: Category[] };
+export type { PlannerData };
 
 /**
  * Port: how the Planner module loads and saves its data.
