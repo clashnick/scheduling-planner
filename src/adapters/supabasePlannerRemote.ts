@@ -7,12 +7,13 @@ const PAGE = 1000;
 /** Pull a little earlier than the cursor: rows committed at the same moment are not missed. Merging twice is harmless. */
 const OVERLAP_MS = 30_000;
 
-type PgError = { message: string; code?: string } | null;
+type PgError = { message: string; code?: string; details?: string | null; hint?: string | null } | null;
 
 /** PostgREST errors carry a code ('23514', '42501', 'PGRST…'); a failed fetch has none. */
-function check(error: PgError) {
+function check(error: PgError, where: string) {
   if (!error) return;
-  throw new RemoteError(error.code ? 'rejected' : 'network', error.message);
+  const text = [`${where}: ${error.code ? `[${error.code}] ` : ''}${error.message}`, error.details, error.hint].filter(Boolean).join(' · ');
+  throw new RemoteError(error.code ? 'rejected' : 'network', text);
 }
 
 const iso = (v: unknown) => (v ? new Date(String(v)).toISOString() : null);
@@ -23,10 +24,10 @@ export function createSupabasePlannerRemote(db: SupabaseClient): PlannerRemote {
     async push(changes: Change[], events: EventRow[]) {
       for (const table of TABLES) {
         const rows = changes.filter((c) => c.table === table).map((c) => c.row);
-        if (rows.length) check((await db.from(table).upsert(rows, { onConflict: 'id' })).error);
+        if (rows.length) check((await db.from(table).upsert(rows, { onConflict: 'id' })).error, `push ${table}`);
       }
       if (events.length) {
-        check((await db.from('events').upsert(events, { onConflict: 'client_id', ignoreDuplicates: true })).error);
+        check((await db.from('events').upsert(events, { onConflict: 'client_id', ignoreDuplicates: true })).error, 'push events');
       }
     },
 
@@ -40,7 +41,7 @@ export function createSupabasePlannerRemote(db: SupabaseClient): PlannerRemote {
           if (table !== 'tasks') q = q.eq('owner_id', userId);   // tasks: RLS + merge keep only this account's goals
           if (from) q = q.gt('updated_at', from);
           const { data, error } = await q;
-          check(error);
+          check(error, `pull ${table}`);
           for (const r of (data ?? []) as Record<string, unknown>[]) {
             const meta = { changed_at: iso(r.changed_at)!, deleted_at: iso(r.deleted_at) };
             rows.push({ table, row: { ...pickRow(table as 'tasks', r), ...meta } } as Change);

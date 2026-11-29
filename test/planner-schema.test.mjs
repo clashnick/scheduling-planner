@@ -17,11 +17,8 @@ await db.exec(`
 `);
 await db.exec(sql('0001_schedule_engine.sql'));
 await db.exec(sql('0002_planner.sql'));
-await db.exec(`
-  grant usage on schema public, auth to authenticated;
-  grant select, insert, update, delete on all tables in schema public to authenticated;
-  grant usage on all sequences in schema public to authenticated;
-`);
+await db.exec(`grant usage on schema auth to authenticated;`);   // Supabase provides this
+await db.exec(sql('0003_grants.sql'));
 
 let pass = 0, fail = 0;
 const out = [];

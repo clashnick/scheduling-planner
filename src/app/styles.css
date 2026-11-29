@@ -478,3 +478,4 @@ textarea { resize: vertical; min-height: 72px; }
 .sync-banner.error { background: color-mix(in srgb, var(--bad) 12%, var(--surface)); color: var(--fg); }
 .drawer-account-text { min-width: 0; }
 .drawer-item:disabled { opacity: 0.5; }
+.drawer-account .drawer-error { color: var(--bad); font-family: var(--font-mono); font-size: 11px; margin-top: 4px; word-break: break-word; user-select: text; }

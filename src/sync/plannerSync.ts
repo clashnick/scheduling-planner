@@ -44,6 +44,8 @@ export type SyncStatus = {
   lastSyncedAt: string | null;
   /** Rows the server refused (kept locally, not uploaded). */
   rejected: number;
+  /** Last error from the server, as it said it (for the menu / bug reports). */
+  lastError: string | null;
 };
 
 type Deps = {
@@ -72,6 +74,7 @@ export class PlannerSync {
   private phase: SyncStatus['phase'] = 'idle';
   private lastSyncedAt: string | null = null;
   private rejected = 0;
+  private lastError: string | null = null;
   private failures = 0;
   private running: Promise<void> | null = null;
   private again = false;
@@ -226,8 +229,10 @@ export class PlannerSync {
       this.reachable = true;
       this.failures = 0;
       this.lastSyncedAt = this.now();
+      if (!this.rejected) this.lastError = null;
     } catch (e) {
       this.phase = 'error';
+      this.lastError = e instanceof Error ? e.message : String(e);
       if (e instanceof RemoteError && e.kind === 'network') this.reachable = false;
       this.failures++;
       this.kick(Math.min(60_000, 2_000 * 2 ** Math.min(this.failures, 5)));
@@ -253,7 +258,7 @@ export class PlannerSync {
 
   private async pushOne(remote: PlannerRemote, c: Change[], e: EventRow[]) {
     try { await remote.push(c, e); } catch (err) {
-      if (err instanceof RemoteError && err.kind === 'rejected') this.rejected++;
+      if (err instanceof RemoteError && err.kind === 'rejected') { this.rejected++; this.lastError = err.message; }
       else throw err;
     }
   }
@@ -268,6 +273,7 @@ export class PlannerSync {
       phase: this.phase,
       lastSyncedAt: this.lastSyncedAt,
       rejected: this.rejected,
+      lastError: this.lastError,
     };
   }
 

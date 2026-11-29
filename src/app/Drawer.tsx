@@ -31,7 +31,8 @@ export function Drawer({ open, onClose, theme, onToggleTheme, current, email, st
           <span className="avatar"><UserIcon /></span>
           <div className="drawer-account-text">
             {email
-              ? <><b className="ellipsis">{email}</b><span>{status ? syncLine(status) : 'Ачаалж байна…'}</span></>
+              ? <><b className="ellipsis">{email}</b><span>{status ? syncLine(status) : 'Ачаалж байна…'}</span>
+                  {status?.lastError && <span className="drawer-error">Алдаа: {status.lastError}</span>}</>
               : <><b>Нэвтрээгүй</b><span>Өгөгдөл зөвхөн энэ төхөөрөмж дээр хадгалагдаж байна.</span></>}
           </div>
         </div>
