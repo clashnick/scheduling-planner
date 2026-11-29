@@ -1,5 +1,5 @@
 import {
-  acknowledge, diffPlanner, EMPTY, EMPTY_OUTBOX, enqueue, ensureUuids, mergePulled, pendingCount, pushOrder,
+  acknowledge, diffPlanner, EMPTY, EMPTY_OUTBOX, enqueue, ensureUuids, keyOf, mergePulled, pendingCount, pushOrder,
   type Change, type EventRow, type Outbox, type PlannerData,
 } from '../../core/sync';
 
@@ -15,6 +15,8 @@ export type SyncedState = {
   owner: string | null;
   /** Signed in on a device with nothing of its own yet: take the account's data instead of uploading defaults. */
   pristine?: boolean;
+  /** Last repair version run on this device. */
+  repaired?: number;
 };
 
 /** Port: where the device keeps its copy. */
@@ -23,10 +25,19 @@ export interface StateStorage {
   save(state: SyncedState): Promise<void>;
 }
 
-/** 'network' = could not reach the server (retry later); 'rejected' = the server refused the data. */
+/**
+ * 'network'  = could not reach the server: retry later.
+ * 'server'   = reached it, but it failed for a reason that can pass (permissions, expired login, outage): retry later.
+ * 'rejected' = the data itself is invalid (a constraint said no): retrying will never work.
+ */
 export class RemoteError extends Error {
-  constructor(readonly kind: 'network' | 'rejected', message: string) { super(message); }
+  constructor(readonly kind: 'network' | 'server' | 'rejected', message: string) { super(message); }
 }
+
+/** Version of the one-time "re-send everything" repair. Bump to run it again on every device. */
+const REPAIR = 1;
+/** Repair rows carry this changed_at: they fill gaps on the server but lose to any real edit. */
+const REPAIR_TIME = '1970-01-01T00:00:00.000Z';
 
 /** Port: the server. */
 export interface PlannerRemote {
@@ -99,8 +110,21 @@ export class PlannerSync {
     const base = saved ?? fresh(deps.defaults());
     const data = ensureUuids(base.data, newId);
     const sync = new PlannerSync(deps, data === base.data ? base : { ...base, data });
-    if (!saved || data !== base.data) await sync.persist();
+    const repaired = sync.repairIfNeeded();
+    if (!saved || data !== base.data || repaired) await sync.persist();
     return sync;
+  }
+
+  /**
+   * Re-queue every local row once, marked as very old. The server keeps anything newer it
+   * already has and inserts whatever it is missing. Rows waiting in the queue are left alone.
+   */
+  private repairIfNeeded(): boolean {
+    if (!this.state.owner || (this.state.repaired ?? 0) >= REPAIR) return false;
+    const queued = new Set(this.state.outbox.changes.map(keyOf));
+    const all = diffPlanner(EMPTY, this.state.data, REPAIR_TIME, this.newId).changes.filter((c) => !queued.has(keyOf(c)));
+    this.state = { ...this.state, repaired: REPAIR, outbox: enqueue(this.state.outbox, all, []) };
+    return true;
   }
 
   // ---------------------------------------------------------------- reading
@@ -149,7 +173,7 @@ export class PlannerSync {
       const hasWork = this.state.data.goals.length > 0;
       const upload = hasWork ? diffPlanner(EMPTY, this.state.data, this.now(), this.newId) : null;
       this.state = {
-        ...this.state, owner: userId, cursor: null, pristine: !hasWork,
+        ...this.state, owner: userId, cursor: null, pristine: !hasWork, repaired: REPAIR,
         outbox: upload ? enqueue(EMPTY_OUTBOX, upload.changes, upload.events) : EMPTY_OUTBOX,
       };
       await this.persist();
@@ -290,5 +314,5 @@ export class PlannerSync {
 }
 
 function fresh(data: PlannerData): SyncedState {
-  return { v: 2, data, outbox: EMPTY_OUTBOX, cursor: null, owner: null };
+  return { v: 2, data, outbox: EMPTY_OUTBOX, cursor: null, owner: null, repaired: REPAIR };
 }

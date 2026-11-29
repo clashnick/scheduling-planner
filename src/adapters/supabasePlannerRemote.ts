@@ -9,11 +9,22 @@ const OVERLAP_MS = 30_000;
 
 type PgError = { message: string; code?: string; details?: string | null; hint?: string | null } | null;
 
-/** PostgREST errors carry a code ('23514', '42501', 'PGRST…'); a failed fetch has none. */
+/**
+ * What kind of failure a PostgREST error is.
+ * No code: the request never got an answer (offline). 22xxx / 23xxx: the data breaks a rule,
+ * so sending it again cannot help. Anything else (42501 permission denied, PGRST301 expired
+ * login, 5xx) can pass once fixed, so it is retried, never dropped.
+ */
+export function classify(code: string | undefined): 'network' | 'server' | 'rejected' {
+  if (!code) return 'network';
+  if (/^2[23]/.test(code)) return 'rejected';
+  return 'server';
+}
+
 function check(error: PgError, where: string) {
   if (!error) return;
   const text = [`${where}: ${error.code ? `[${error.code}] ` : ''}${error.message}`, error.details, error.hint].filter(Boolean).join(' · ');
-  throw new RemoteError(error.code ? 'rejected' : 'network', text);
+  throw new RemoteError(classify(error.code), text);
 }
 
 const iso = (v: unknown) => (v ? new Date(String(v)).toISOString() : null);

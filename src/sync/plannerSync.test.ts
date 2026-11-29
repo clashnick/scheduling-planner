@@ -1,5 +1,6 @@
 import { goal, task } from '../../core/planner/fixtures';
 import { keyOf, type Change, type EventRow, type PlannerData } from '../../core/sync';
+import { classify } from '../adapters/supabasePlannerRemote';
 import { PlannerSync, RemoteError, type PlannerRemote, type StateStorage, type SyncedState } from './plannerSync';
 
 /** A tiny in-memory server that behaves like the real one: newest changed_at wins, updated_at is the server clock. */
@@ -8,6 +9,8 @@ class FakeServer {
   events: EventRow[] = [];
   clock = 0;
   down = false;
+  /** Permission problem: every push fails with a retryable server error. */
+  denied = false;
   refuse = new Set<string>();
   listeners: (() => void)[] = [];
 
@@ -15,6 +18,7 @@ class FakeServer {
     return {
       push: async (changes, events) => {
         if (this.down) throw new RemoteError('network', 'Failed to fetch');
+        if (this.denied) throw new RemoteError('server', '[42501] permission denied for table goals');
         const bad = changes.find((c) => this.refuse.has(c.row.id));
         if (bad) throw new RemoteError('rejected', `23514 ${bad.row.id}`);
         for (const c of changes) {
@@ -173,6 +177,52 @@ describe('PlannerSync', () => {
     expect([...server.rows.values()].filter((r) => r.owner === 'u2' && r.table === 'goals')).toEqual([]);
   });
 
+  it('permission errors keep the queue and retry; nothing is dropped', async () => {
+    const server = new FakeServer();
+    const a = track(await device(server, 'u1'));
+    a.s.commit(withGoal(a.s.current.data, 'Mine'));
+    server.denied = true;
+    await a.s.setUser('u1');
+    expect(a.s.current.status).toMatchObject({ phase: 'error', rejected: 0 });
+    expect(a.s.current.status.pending).toBeGreaterThan(0);
+    expect(a.s.current.status.lastError).toContain('42501');
+    server.denied = false;
+    await a.s.syncNow();
+    expect(a.s.current.status).toMatchObject({ phase: 'idle', pending: 0 });
+    expect([...server.rows.values()].some((r) => r.table === 'goals')).toBe(true);
+  });
+
+  it('repair: rows an older version dropped are re-sent once, without overwriting newer server data', async () => {
+    const server = new FakeServer();
+    const storage = new MemoryStorage();
+    const a = track(await device(server, 'u1', storage));
+    a.s.commit(withGoal(withGoal(a.s.current.data, 'Lost'), 'Edited on web'));
+    await a.s.setUser('u1');
+    await a.s.flushed();
+    a.s.close();
+    // simulate the old bug: the server never got "Lost", and "Edited on web" was renamed there later
+    const lost = storage.saved!.data.goals.find((g) => g.name === 'Lost')!.id;
+    const edited = storage.saved!.data.goals.find((g) => g.name === 'Edited on web')!.id;
+    for (const k of [...server.rows.keys()]) {
+      const r = server.rows.get(k)!;
+      if (r.row.id === lost || (r.table === 'tasks' && (r.row as { goal_id: string }).goal_id === lost)) server.rows.delete(k);
+      if (r.row.id === edited) server.rows.set(k, { ...r, row: { ...r.row, name: 'Renamed on web', changed_at: '2026-12-01T00:00:00.000Z' } as never, updated_at: '999999' });
+    }
+    storage.saved = { ...storage.saved!, repaired: undefined } as never;
+
+    const again = track(await device(server, 'u1', storage));
+    await again.s.setUser('u1');
+    const serverGoals = [...server.rows.values()].filter((r) => r.table === 'goals').map((r) => (r.row as { name: string }).name).sort();
+    expect(serverGoals).toEqual(['Lost', 'Renamed on web']);
+    expect(names(again.s)).toEqual(['Lost', 'Renamed on web']);
+
+    // runs only once
+    await again.s.flushed();
+    again.s.close();
+    const third = track(await device(server, 'u1', storage));
+    expect(third.s.current.status.pending).toBe(0);
+  });
+
   it('sign-out discards the local copy', async () => {
     const server = new FakeServer();
     const a = track(await device(server, 'u1'));
@@ -181,5 +231,16 @@ describe('PlannerSync', () => {
     await a.s.discard();
     expect(a.s.current.data.goals).toEqual([]);
     expect(a.s.owner).toBeNull();
+  });
+});
+
+describe('classify (Supabase error codes)', () => {
+  it('drops only data errors; permissions, expired login and outages are retried', () => {
+    expect(classify(undefined)).toBe('network');
+    expect(classify('23514')).toBe('rejected');   // check constraint
+    expect(classify('22001')).toBe('rejected');   // value too long
+    expect(classify('42501')).toBe('server');     // permission denied
+    expect(classify('PGRST301')).toBe('server');  // expired login
+    expect(classify('503')).toBe('server');
   });
 });
