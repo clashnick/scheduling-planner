@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isGoalOverdue, sortTasks, type Container, type Task } from '../../../core/planner';
+import { isGoalOverdue, sortTasks, taskState, type Container, type Task } from '../../../core/planner';
 import { TaskForm, type NewTask } from './forms';
 import { TaskCard } from './TaskCard';
 
@@ -10,6 +10,8 @@ export function TaskList({ goalId, container, parentStart, color, today, focusTa
 }) {
   const [adding, setAdding] = useState(false);
   const tasks = sortTasks(container.tasks);
+  // the colour key explains card borders; show it only for colours actually on screen (QA-01: it read like a status)
+  const states = new Set(tasks.map((t) => taskState(t, today)));
   const add = (t: NewTask) => {
     setAdding(false);
     onTasksChange([...container.tasks, { ...t, id: crypto.randomUUID(), done: false, doneOn: null, createdOn: today, history: [], tasks: [] }]);
@@ -21,10 +23,11 @@ export function TaskList({ goalId, container, parentStart, color, today, focusTa
         <button className="btn primary" onClick={() => setAdding((v) => !v)}>+ Ажил нэмэх</button>
       </div>
       {adding && <TaskForm siblings={container.tasks} parentStart={parentStart} parentEnd={container.deadline} today={today} onCreate={add} onCancel={() => setAdding(false)} />}
-      {tasks.length > 0 && (
-        <div className="key">
-          <span style={{ '--k': 'var(--y)' } as React.CSSProperties}><i />1/3-аас бага хугацаа үлдсэн</span>
-          <span style={{ '--k': 'var(--bad)' } as React.CSSProperties}><i />Хугацаа хэтэрсэн</span>
+      {(states.has('soon') || states.has('late')) && (
+        <div className="key" aria-label="Өнгөний тайлбар">
+          <b>Өнгө:</b>
+          {states.has('soon') && <span style={{ '--k': 'var(--y)' } as React.CSSProperties}><i />шар = 1/3-аас бага хугацаа үлдсэн</span>}
+          {states.has('late') && <span style={{ '--k': 'var(--bad)' } as React.CSSProperties}><i />улаан = хугацаа хэтэрсэн</span>}
         </div>
       )}
       {!tasks.length ? (

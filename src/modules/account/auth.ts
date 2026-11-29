@@ -5,6 +5,36 @@ import { supabase } from '../../adapters/supabase';
 export type AuthResult = { ok: true } | { ok: false; error: string; unconfirmed?: boolean };
 
 export const MIN_PASSWORD = 8;
+
+export type AuthMode = 'signin' | 'signup' | 'confirm' | 'forgot' | 'reset-code' | 'new-password';
+export type AuthFields = { email: string; password: string; repeat: string; code: string };
+export type FieldError = { field: keyof AuthFields; message: string };
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/**
+ * Every problem with the form, in the order the fields appear on screen,
+ * so the user sees all of them at once (email first).
+ */
+export function formErrors(mode: AuthMode, f: AuthFields): FieldError[] {
+  const out: FieldError[] = [];
+  const email = f.email.trim();
+  if (mode === 'signin' || mode === 'signup' || mode === 'forgot') {
+    if (!email) out.push({ field: 'email', message: 'Имэйл хаягаа оруулна уу.' });
+    else if (!EMAIL.test(email)) out.push({ field: 'email', message: 'Имэйл хаяг буруу байна.' });
+  }
+  if (mode === 'signin' && !f.password) out.push({ field: 'password', message: 'Нууц үгээ оруулна уу.' });
+  if (mode === 'signup' || mode === 'new-password') {
+    if (!f.password) out.push({ field: 'password', message: 'Нууц үг оруулна уу.' });
+    else if (f.password.length < MIN_PASSWORD) out.push({ field: 'password', message: `Нууц үг хамгийн багадаа ${MIN_PASSWORD} тэмдэгт байх ёстой.` });
+    if (!f.repeat) out.push({ field: 'repeat', message: 'Нууц үгээ давтан оруулна уу.' });
+    else if (f.password && f.repeat !== f.password) out.push({ field: 'repeat', message: 'Нууц үг таарахгүй байна.' });
+  }
+  if ((mode === 'confirm' || mode === 'reset-code') && !/^\d{6,10}$/.test(f.code)) {
+    out.push({ field: 'code', message: 'Имэйлээр ирсэн кодоо оруулна уу.' });
+  }
+  return out;
+}
 export const authAvailable = supabase !== null;
 
 /** Supabase messages → plain Mongolian. */

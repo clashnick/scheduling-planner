@@ -19,6 +19,7 @@ import { TreePage } from '../modules/planner/TreePage';
 import { allNode, categoryNode, goalNode } from '../modules/planner/treeModel';
 import { usePlanner } from '../modules/planner/usePlanner';
 import { openPlannerSync } from '../sync/plannerStore';
+import { Breadcrumbs, type Crumb } from './Breadcrumbs';
 import { Drawer } from './Drawer';
 import { goBack } from './nav';
 import { useTheme } from './theme';
@@ -83,6 +84,13 @@ export function App() {
   const category = route.name === 'category' ? categories.find((c) => c.id === route.categoryId)
     : goal ? categories.find((c) => c.id === goal.categoryId) : undefined;
   const taskPath = route.name === 'task' && goal ? findPath(goal.tasks, route.taskId) : null;
+  const levelOf = (depth: number) => (depth === 0 ? 'Ажил' : 'Дэд ажил');
+  // Төрөл › Зорилго › Ажил › Дэд ажил… (QA-02)
+  const crumbs: Crumb[] = goal && (route.name === 'goal' || route.name === 'task') ? [
+    ...(category ? [{ level: 'Төрөл', name: category.name, href: href.category(category.id) }] : []),
+    { level: 'Зорилго', name: goal.name, href: href.goal(goal.id) },
+    ...(taskPath ?? []).map((t, i) => ({ level: levelOf(i), name: t.name, href: href.taskScreen(goal.id, t.id) })),
+  ] : [];
 
   // List / card tree / diagram — the same three buttons on every level.
   const switcher = (active: View | null, to: (v: View) => string) => (
@@ -107,7 +115,7 @@ export function App() {
       : <MapPage root={allNode(categories, all, today)} today={today} />;
   } else if (route.name === 'category') {
     const c = category;
-    bar = <TopBar back saving={saving} color={c ? `var(--g${c.color % 6})` : undefined} title={c ? <><CategoryIcon name={c.icon} /><span className="ellipsis">{c.name}</span></> : 'Төрөл'}
+    bar = <TopBar back saving={saving} subtitle="Төрөл" color={c ? `var(--g${c.color % 6})` : undefined} title={c ? <><CategoryIcon name={c.icon} /><span className="ellipsis">{c.name}</span></> : 'Төрөл'}
       actions={c && switcher(route.view, (v) => href.categoryView(c.id, v))} />;
     body = !c ? <Missing what="Төрөл" />
       : route.view === 'tree' ? <TreePage root={categoryNode(c, all, today)} today={today} onToggle={toggleTask} />
@@ -117,7 +125,7 @@ export function App() {
           onDelete={() => { updateCategories((cs) => cs.filter((x) => x.id !== c.id)); window.location.replace(href.home); }} />;
   } else if (route.name === 'goal') {
     const tint = `var(--g${(goal?.color ?? 0) % 6})`;
-    bar = <TopBar back saving={saving} color={tint} subtitle={category?.name}
+    bar = <TopBar back saving={saving} color={tint} subtitle="Зорилго"
       title={<span className="ellipsis">{goal?.name ?? 'Зорилго'}</span>} actions={goal && switcher(route.view, (v) => href.goalView(goal.id, v))} />;
     body = !goal ? <Missing what="Зорилго" />
       : route.view === 'tree' ? <TreePage root={goalNode(goal, today)} today={today} onToggle={toggleTask} />
@@ -126,7 +134,7 @@ export function App() {
           onDelete={(id) => { update((gs) => gs.filter((g) => g.id !== id)); window.location.replace(category ? href.category(category.id) : href.home); }} />;
   } else if (route.name === 'task') {
     bar = <TopBar back saving={saving} color={`var(--g${(goal?.color ?? 0) % 6})`} actions={goal && switcher(null, (v) => href.goalView(goal.id, v))}
-      subtitle={[goal?.name, ...(taskPath ?? []).slice(0, -1).map((t) => t.name)].filter(Boolean).join(' › ')}
+      subtitle={levelOf((taskPath?.length ?? 1) - 1)}
       title={taskPath?.at(-1)?.name ?? 'Ажил'} />;
     body = goal ? <TaskPage key={route.taskId} goal={goal} taskId={route.taskId} today={today} onChange={saveGoal} /> : <Missing what="Зорилго" />;
   } else if (route.name === 'calendar') {
@@ -147,7 +155,7 @@ export function App() {
     <>
       {bar}
       <SyncBanner status={status} onRetry={() => void sync?.syncNow()} />
-      <main className="wrap">{body}</main>
+      <main className="wrap">{crumbs.length > 0 && <Breadcrumbs items={crumbs} />}{body}</main>
       <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} theme={theme} onToggleTheme={toggleTheme}
         current={route.name === 'home' ? 'home' : route.name === 'calendar' ? 'calendar' : 'other'}
         email={user === undefined ? undefined : user?.email ?? null} status={status}

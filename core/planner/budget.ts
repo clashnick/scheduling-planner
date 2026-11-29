@@ -38,6 +38,17 @@ export function parseMoney(input: string): number | null {
   return Math.round(parseFloat(m[1]!) * mult);
 }
 
+/**
+ * Why a budget input is not accepted, in plain Mongolian; null when it is fine.
+ * `example` is shown in the generic message ("300k эсвэл 300000").
+ */
+export function budgetInputError(input: string, example = '300k эсвэл 300000'): string | null {
+  if (parseMoney(input) !== null) return null;
+  const s = input.replace(/[\s,₮]/g, '');
+  if (/^[-−–]/.test(s) && parseMoney(s.slice(1)) !== null) return 'Төсөв сөрөг байж болохгүй.';
+  return `Төсвийг тоогоор бичнэ үү. Жишээ: ${example}.`;
+}
+
 /** 950 → "950", 12500 → "12.5k", 1500000 → "1.5M". */
 export function formatMoney(n: number): string {
   const v = Math.round(n);

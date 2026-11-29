@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import {
-  addDays, applyPostpone, diffDays, extendDeadline, isISODate, parseMoney, planPostpone,
+  addDays, applyPostpone, budgetInputError, diffDays, extendDeadline, isISODate, parseMoney, planPostpone,
   editDates, type Category, type Container, type Goal, type Task,
 } from '../../../core/planner';
 import { CategoryChips } from './CategoryForm';
@@ -24,7 +24,7 @@ export function GoalForm({ today, defaultColor, categories, defaultCategoryId, o
     const b = parseMoney(budget);
     if (!name.trim()) return setErr('Зорилгын нэрийг бичнэ үү.');
     if (!range.start || !range.end) return setErr('Календарь дээрээс хугацаагаа сонгоно уу.');
-    if (b === null) return setErr('Төсвийг тоогоор бичнэ үү. Жишээ: 300k эсвэл 300000.');
+    if (b === null) return setErr(budgetInputError(budget) ?? '');
     onCreate({ name: name.trim(), categoryId, start: range.start, deadline: range.end, budget: b, color });
   };
   return (
@@ -62,7 +62,7 @@ export function TaskForm({ siblings, parentStart, parentEnd, today, onCreate, on
     const b = parseMoney(budget);
     if (!name.trim()) return setErr('Ажлын нэрийг бичнэ үү.');
     if (!range.start || !range.end) return setErr('Календарь дээрээс эхлэх, дуусах өдрөө сонгоно уу.');
-    if (b === null) return setErr('Төсвийг тоогоор бичнэ үү. Жишээ: 100k эсвэл 100000.');
+    if (b === null) return setErr(budgetInputError(budget, '100k эсвэл 100000') ?? '');
     onCreate({ name: name.trim(), detail: detail.trim(), start: range.start, end: range.end, budget: b });
   };
   return (
@@ -179,7 +179,7 @@ export function BudgetForm({ label, value, onSave, onCancel }: { label: string; 
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const n = parseMoney(text);
-    if (n === null) return setErr('Төсвийг тоогоор бичнэ үү. Жишээ: 300k эсвэл 300000.');
+    if (n === null) return setErr(budgetInputError(text) ?? '');
     onSave(n);
   };
   return (

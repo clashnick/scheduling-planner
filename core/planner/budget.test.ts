@@ -1,4 +1,4 @@
-import { budgetRollup, formatMoney, parseMoney } from './budget';
+import { budgetInputError, budgetRollup, formatMoney, parseMoney } from './budget';
 import { goal, task } from './fixtures';
 
 describe('budgetRollup', () => {
@@ -30,4 +30,20 @@ describe('parseMoney', () => {
 describe('formatMoney', () => {
   it.each([[950, '950'], [12_500, '12.5k'], [1_500_000, '1.5M']])('%i → %s', (n, s) =>
     expect(formatMoney(n)).toBe(s));
+});
+
+describe('budgetInputError', () => {
+  it('accepts valid amounts and empty', () => {
+    expect(budgetInputError('300k')).toBeNull();
+    expect(budgetInputError('')).toBeNull();
+  });
+  it('says "cannot be negative" for negative numbers', () => {
+    expect(budgetInputError('-100')).toBe('Төсөв сөрөг байж болохгүй.');
+    expect(budgetInputError('-1.5m')).toBe('Төсөв сөрөг байж болохгүй.');
+    expect(budgetInputError(' − 300 000 ₮')).toBe('Төсөв сөрөг байж болохгүй.');
+  });
+  it('asks for a number when it is not one', () => {
+    expect(budgetInputError('abc', '100k эсвэл 100000')).toBe('Төсвийг тоогоор бичнэ үү. Жишээ: 100k эсвэл 100000.');
+    expect(budgetInputError('-abc')).toMatch(/^Төсвийг тоогоор/);
+  });
 });
