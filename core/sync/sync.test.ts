@@ -5,14 +5,14 @@ import {
   mergePulled, pendingCount, pickRow, pushOrder, type Change, type PlannerData,
 } from './index';
 
-const cat: Category = { id: 'c1', name: 'Ажил', icon: 'briefcase', color: 3 };
+const cat: Category = { id: 'c1', name: 'Ажил', icon: 'briefcase', color: 3, notes: [] };
 const T0 = '2026-11-29T10:00:00.000Z';
 const T1 = '2026-11-29T11:00:00.000Z';
 let n = 0;
 const id = () => `e${++n}`;
 
 const sample = (): PlannerData => ({
-  categories: [cat, { id: 'c2', name: 'Хувийн', icon: 'home', color: 0 }],
+  categories: [cat, { id: 'c2', name: 'Хувийн', icon: 'home', color: 0, notes: [] }],
   goals: [goal({
     id: 'g1', categoryId: 'c1', tasks: [
       task({ id: 't1', start: '2026-03-01', end: '2026-03-10', tasks: [task({ id: 't1a', start: '2026-03-02', end: '2026-03-05' })] }),
@@ -36,7 +36,7 @@ describe('flatten / assemble', () => {
   });
   it('pickRow drops server-only columns', () => {
     const r = pickRow('categories', { id: 'c1', name: 'A', icon: 'star', color: 1, position: 0, owner_id: 'u', updated_at: 'x' });
-    expect(r).toEqual({ id: 'c1', name: 'A', icon: 'star', color: 1, position: 0 });
+    expect(r).toEqual({ id: 'c1', name: 'A', icon: 'star', color: 1, position: 0, notes: [] });
   });
 });
 

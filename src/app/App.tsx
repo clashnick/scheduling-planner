@@ -110,7 +110,8 @@ export function App() {
     bar = <TopBar title="Төлөвлөгөө" tab="goals" saving={saving} onMenu={() => setMenuOpen(true)} actions={switcher(route.view, href.homeView)} />;
     body = route.view === 'list'
       ? <HomePage categories={categories} goals={all} today={today}
-          onCreateCategory={(c) => { const id = crypto.randomUUID(); updateCategories((cs) => [...cs, { id, ...c }]); window.location.hash = href.category(id); }} />
+          onCreateCategory={(c) => { const id = crypto.randomUUID(); updateCategories((cs) => [...cs, { id, ...c, notes: [] }]); window.location.hash = href.category(id); }}
+          onCategoryNotes={(id, notes) => updateCategories((cs) => cs.map((x) => (x.id === id ? { ...x, notes } : x)))} />
       : route.view === 'tree' ? <TreePage root={allNode(categories, all, today)} today={today} onToggle={toggleTask} />
       : <MapPage root={allNode(categories, all, today)} today={today} />;
   } else if (route.name === 'category') {
@@ -121,6 +122,7 @@ export function App() {
       : route.view === 'tree' ? <TreePage root={categoryNode(c, all, today)} today={today} onToggle={toggleTask} />
       : route.view === 'map' ? <MapPage root={categoryNode(c, all, today)} today={today} />
       : <CategoryPage category={c} categories={categories} goals={all} today={today} onCreateGoal={createGoal} onColorChange={recolorGoal}
+          onGoalNotes={(id, notes) => updateGoal(id, (g) => ({ ...g, notes }))}
           onSave={(d) => updateCategories((cs) => cs.map((x) => (x.id === c.id ? { ...x, ...d } : x)))}
           onDelete={() => { updateCategories((cs) => cs.filter((x) => x.id !== c.id)); window.location.replace(href.home); }} />;
   } else if (route.name === 'goal') {

@@ -18,8 +18,8 @@ export function normalizeIcon(icon: string): string {
 
 /** The two types every new install starts with. Old goals with kind 'work'/'personal' map onto these ids. */
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'work', name: 'Ажил', icon: 'briefcase', color: 3 },
-  { id: 'personal', name: 'Хувийн', icon: 'home', color: 0 },
+  { id: 'work', name: 'Ажил', icon: 'briefcase', color: 3, notes: [] },
+  { id: 'personal', name: 'Хувийн', icon: 'home', color: 0, notes: [] },
 ];
 
 type Count = { done: number; total: number };

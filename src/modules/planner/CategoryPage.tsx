@@ -1,17 +1,19 @@
 import { CategoryIcon } from '../../app/CategoryIcon';
 import { useState } from 'react';
-import { canDeleteCategory, type Category, type Goal } from '../../../core/planner';
+import { canDeleteCategory, type Category, type Goal, type Note } from '../../../core/planner';
 import { CategoryTiles, catColor } from './CategoryCard';
 import { CategoryForm, type CategoryDraft } from './CategoryForm';
+import { NotesButton, NotesPanel } from './Notes';
 import type { NewGoal } from './forms';
 import { GoalsPage } from './GoalsPage';
 
-type Mode = 'idle' | 'more' | 'edit' | 'confirm-delete';
+type Mode = 'idle' | 'more' | 'edit' | 'confirm-delete' | 'notes';
 
 /** One type: its summary, then its goals. Same pattern as a goal screen, one level up. */
-export function CategoryPage({ category, categories, goals, today, onSave, onDelete, onCreateGoal, onColorChange }: {
+export function CategoryPage({ category, categories, goals, today, onSave, onDelete, onCreateGoal, onColorChange, onGoalNotes }: {
   category: Category; categories: Category[]; goals: Goal[]; today: string;
-  onSave: (c: CategoryDraft) => void; onDelete: () => void; onCreateGoal: (g: NewGoal) => void; onColorChange: (goalId: string, color: number) => void;
+  onSave: (c: Partial<Category>) => void; onDelete: () => void; onCreateGoal: (g: NewGoal) => void; onColorChange: (goalId: string, color: number) => void;
+  onGoalNotes: (goalId: string, notes: Note[]) => void;
 }) {
   const [mode, setMode] = useState<Mode>('idle');
   const mine = goals.filter((g) => g.categoryId === category.id);
@@ -19,10 +21,12 @@ export function CategoryPage({ category, categories, goals, today, onSave, onDel
   const close = () => setMode('idle');
   return (
     <>
-      <div className="sum-card" style={catColor(category)}>
-        <div className="sum-head"><span className="cat-icon"><CategoryIcon name={category.icon} /></span><b>{category.name}</b><span className="mono">{mine.length} зорилго</span></div>
+      <div className={category.notes.length ? 'sum-card has-notes' : 'sum-card'} style={catColor(category)}>
+        <div className="sum-head"><span className="cat-icon"><CategoryIcon name={category.icon} /></span><b>{category.name}</b><span className="mono">{mine.length} зорилго</span>
+          <NotesButton count={category.notes.length} open={mode === 'notes'} onClick={() => setMode(mode === 'notes' ? 'idle' : 'notes')} /></div>
+        {mode === 'notes' && <NotesPanel notes={category.notes} today={today} onChange={(notes) => onSave({ ...category, notes })} onClose={close} />}
         <CategoryTiles goals={mine} today={today} />
-        {(mode === 'idle' || mode === 'more') && (
+        {(mode === 'idle' || mode === 'more' || mode === 'notes') && (
           <div className="task-actions">
             <button className="act" onClick={() => setMode('edit')}>Засах</button>
             <button className="act more" aria-expanded={mode === 'more'} aria-label="Бусад үйлдэл" onClick={() => setMode(mode === 'more' ? 'idle' : 'more')}>⋯</button>
@@ -41,7 +45,7 @@ export function CategoryPage({ category, categories, goals, today, onSave, onDel
           ))}
         </div>
       </div>
-      <GoalsPage goals={mine} allGoals={goals} categoryId={category.id} categories={categories} today={today} onCreate={onCreateGoal} onColorChange={onColorChange} />
+      <GoalsPage goals={mine} allGoals={goals} categoryId={category.id} categories={categories} today={today} onCreate={onCreateGoal} onColorChange={onColorChange} onNotesChange={onGoalNotes} />
     </>
   );
 }

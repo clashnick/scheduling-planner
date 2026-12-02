@@ -36,4 +36,9 @@ describe('notes', () => {
     expect(fixed.goals[0]!.tasks[0]!.notes).toEqual([]);
     expect(withNotes(fixed)).toBe(fixed);
   });
+  it('withNotes also fills types', () => {
+    const d = { goals: [] as Goal[], categories: [{ id: 'c', name: 'Ажил', icon: 'star', color: 0 }] as never[] };
+    const fixed = withNotes(d) as unknown as { categories: { notes: unknown[] }[] };
+    expect(fixed.categories[0]!.notes).toEqual([]);
+  });
 });

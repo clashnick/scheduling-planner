@@ -47,7 +47,7 @@ class MemoryStorage implements StateStorage {
   async save(s: SyncedState) { this.saved = structuredClone(s); }
 }
 
-const defaults = (): PlannerData => ({ categories: [{ id: 'work', name: 'Ажил', icon: 'briefcase', color: 3 }], goals: [] });
+const defaults = (): PlannerData => ({ categories: [{ id: 'work', name: 'Ажил', icon: 'briefcase', color: 3, notes: [] }], goals: [] });
 let clock = 0;
 const now = () => new Date(Date.UTC(2026, 10, 29, 10, 0, clock++)).toISOString();
 

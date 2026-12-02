@@ -1,20 +1,22 @@
 import { useState } from 'react';
-import { budgetRollup, formatMoney, goalStats, isGoalComplete, isGoalOverdue, notesBelow, type Category, type Goal } from '../../../core/planner';
+import { budgetRollup, formatMoney, goalStats, isGoalComplete, isGoalOverdue, notesBelow, type Category, type Goal, type Note } from '../../../core/planner';
 import { href } from '../../app/useHashRoute';
 import { ColorSwatches, nextFreeColor } from './ColorSwatches';
 import { GoalForm, type NewGoal } from './forms';
-import { NotesChip } from './Notes';
+import { NotesButton, NotesChip, NotesPanel } from './Notes';
 import { Timeline } from './Timeline';
 import { DeadlineChip, Tile, goalColor } from './parts';
 import { days, fmtDate } from './text';
 
 /** Goal cards for one type, with "+ Зорилго нэмэх". */
-export function GoalsPage({ goals, allGoals, categoryId, categories, today, onCreate, onColorChange }: {
+export function GoalsPage({ goals, allGoals, categoryId, categories, today, onCreate, onColorChange, onNotesChange }: {
   goals: Goal[]; allGoals: Goal[]; categoryId: string; categories: Category[]; today: string;
   onCreate: (g: NewGoal) => void; onColorChange: (goalId: string, color: number) => void;
+  onNotesChange: (goalId: string, notes: Note[]) => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [recolor, setRecolor] = useState<string | null>(null);
+  const [notesFor, setNotesFor] = useState<string | null>(null);
   return (
     <>
       <div className="head-row">
@@ -32,12 +34,18 @@ export function GoalsPage({ goals, allGoals, categoryId, categories, today, onCr
             const m = budgetRollup(g);
             return (
               <div key={g.id} className={['goal', isGoalOverdue(g, today) && 'st-over', g.notes.length > 0 && 'has-notes'].filter(Boolean).join(' ')} style={goalColor(g)}>
-                <div className="goal-head">
-                  <a href={href.goal(g.id)}><h3>{g.name}</h3></a>
-                  <span className="mono">→ {fmtDate(g.deadline, today)}</span>
-                  <button type="button" className="icon-btn head-btn" aria-label="Өнгө солих" aria-expanded={recolor === g.id}
-                    onClick={() => setRecolor(recolor === g.id ? null : g.id)}><PaletteIcon /></button>
+                <div className="goal-head two">
+                  <a className="goal-title" href={href.goal(g.id)}><h3>{g.name}</h3></a>
+                  <NotesButton onDark count={g.notes.length} open={notesFor === g.id} onClick={() => setNotesFor(notesFor === g.id ? null : g.id)} />
+                  <div className="goal-sub">
+                    <span className="mono">→ {fmtDate(g.deadline, today)}</span>
+                    <button type="button" className="icon-btn head-btn" aria-label="Өнгө солих" aria-expanded={recolor === g.id}
+                      onClick={() => setRecolor(recolor === g.id ? null : g.id)}><PaletteIcon /></button>
+                  </div>
                 </div>
+                {notesFor === g.id && (
+                  <NotesPanel notes={g.notes} today={today} onChange={(n) => onNotesChange(g.id, n)} onClose={() => setNotesFor(null)} />
+                )}
                 {recolor === g.id && (
                   <div className="recolor"><ColorSwatches value={g.color} onChange={(c) => { onColorChange(g.id, c); setRecolor(null); }} /></div>
                 )}

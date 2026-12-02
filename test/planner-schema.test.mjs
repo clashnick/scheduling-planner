@@ -20,6 +20,7 @@ await db.exec(sql('0002_planner.sql'));
 await db.exec(`grant usage on schema auth to authenticated;`);   // Supabase provides this
 await db.exec(sql('0003_grants.sql'));
 await db.exec(sql('0004_notes.sql'));
+await db.exec(sql('0005_category_notes.sql'));
 
 let pass = 0, fail = 0;
 const out = [];
@@ -109,6 +110,8 @@ await as(A, `insert into public.tasks (id, goal_id, name, start_on, end_on, chan
    on conflict (id) do update set name = excluded.name, changed_at = excluded.changed_at`, [t1, goal]);
 record('an old app version saving the task keeps its notes',
   (await as(A, `select jsonb_array_length(notes) as n from public.tasks where id = $1`, [t1])).rows[0].n === 1);
+await as(A, `update public.categories set notes = '[{"id":"c1","text":"Q1 зорилтууд","at":"2026-12-03T09:00:00Z"}]', changed_at = '2099-02-03T00:00:00Z' where id = $1`, [cat]);
+record('types can have notes too', (await as(A, `select jsonb_array_length(notes) as n from public.categories where id = $1`, [cat])).rows[0].n === 1);
 record('goals start with an empty notes list', (await as(A, `select notes from public.goals where id = $1`, [goal])).rows[0].notes.length === 0);
 
 // ---------------------------------------------------------------- friends

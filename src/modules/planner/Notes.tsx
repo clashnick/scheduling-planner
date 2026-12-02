@@ -16,10 +16,14 @@ export function noteTime(at: string, today: string): string {
   return `${fmtDate(day, today)} ${hm}`;
 }
 
-/** Notes button for a card's action bar: page icon + count bubble. */
-export function NotesButton({ count, open, onClick }: { count: number; open: boolean; onClick: () => void }) {
+/**
+ * Notes button for the top-right of every card header: page icon + amber count bubble.
+ * `onDark` = the header is a solid colour with white text (goal and type cards).
+ */
+export function NotesButton({ count, open, onClick, onDark }: { count: number; open: boolean; onClick: () => void; onDark?: boolean }) {
+  const cls = ['note-btn', count > 0 && 'has', onDark && 'on-dark'].filter(Boolean).join(' ');
   return (
-    <button className={count ? 'act note-btn has' : 'act note-btn'} aria-expanded={open} onClick={onClick}
+    <button type="button" className={cls} aria-expanded={open} onClick={(e) => { e.preventDefault(); e.stopPropagation(); onClick(); }}
       aria-label={count ? `Тэмдэглэл (${count})` : 'Тэмдэглэл нэмэх'} title="Тэмдэглэл">
       <NoteIcon size={19} />
       {count > 0 && <span className="note-count">{count}</span>}

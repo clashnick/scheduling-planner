@@ -5,7 +5,7 @@ import type { Category, Goal, GoalExtension, ISODate, Note, Task, TaskHistoryEnt
  * The database stores flat rows (one per task, linked by parent_id).
  * These types are the row shapes, using the database column names.
  */
-export type CategoryRow = { id: string; name: string; icon: string; color: number; position: number };
+export type CategoryRow = { id: string; name: string; icon: string; color: number; position: number; notes: Note[] };
 export type GoalRow = {
   id: string; category_id: string | null; name: string; start_on: ISODate; deadline: ISODate;
   color: number; budget: number; extensions: GoalExtension[]; notes: Note[];
@@ -62,7 +62,7 @@ export function flatten(data: PlannerData): Flat {
       color: g.color, budget: g.budget, extensions: g.extensions, notes: g.notes,
     };
   });
-  const categories = data.categories.map((c, i): CategoryRow => ({ id: c.id, name: c.name, icon: c.icon, color: c.color, position: i }));
+  const categories = data.categories.map((c, i): CategoryRow => ({ id: c.id, name: c.name, icon: c.icon, color: c.color, position: i, notes: c.notes }));
   return { categories, goals, tasks };
 }
 
@@ -89,7 +89,7 @@ export function assemble(flat: Flat): PlannerData {
   const categories = flat.categories
     .slice()
     .sort((a, b) => a.position - b.position)
-    .map((c): Category => ({ id: c.id, name: c.name, icon: c.icon, color: c.color }));
+    .map((c): Category => ({ id: c.id, name: c.name, icon: c.icon, color: c.color, notes: c.notes }));
   return { goals, categories };
 }
 
@@ -101,7 +101,7 @@ export function pickRow(table: TableName, r: Record<string, unknown>): CategoryR
   const s = (k: string) => String(r[k] ?? '');
   const n = (k: string) => Number(r[k] ?? 0);
   const arr = <T>(k: string) => (Array.isArray(r[k]) ? (r[k] as T[]) : []);
-  if (table === 'categories') return { id: s('id'), name: s('name'), icon: s('icon'), color: n('color'), position: n('position') };
+  if (table === 'categories') return { id: s('id'), name: s('name'), icon: s('icon'), color: n('color'), position: n('position'), notes: arr('notes') };
   if (table === 'goals') {
     return {
       id: s('id'), category_id: (r.category_id as string | null) ?? null, name: s('name'), start_on: s('start_on'),

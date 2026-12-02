@@ -44,7 +44,9 @@ export function TaskCard({ goalId, container, task, today, flash, color, parentO
           onClick={() => replace({ ...task, done: !task.done, doneOn: task.done ? null : today })}>{task.done ? '✓' : ''}</button>
         <a className="task-name" href={open}>{task.name}</a>
         <TaskStatusChip task={task} today={today} />
+        <NotesButton count={task.notes.length} open={mode === 'notes'} onClick={() => setMode(mode === 'notes' ? 'idle' : 'notes')} />
       </div>
+      {mode === 'notes' && <NotesPanel notes={task.notes} today={today} onChange={(notes) => replace({ ...task, notes })} onClose={close} />}
 
       <a className="task-body" href={open}>
         <Timeline start={task.start} end={task.end} today={today} done={task.done} compact />
@@ -81,7 +83,6 @@ export function TaskCard({ goalId, container, task, today, flash, color, parentO
         <div className="task-actions">
           {!task.done && <button className="act" onClick={() => setMode('postpone')}>Хойшлуулах</button>}
           <button className="act" onClick={() => setMode('edit')}>Хугацаа засах</button>
-          <NotesButton count={task.notes.length} open={mode === 'notes'} onClick={() => setMode(mode === 'notes' ? 'idle' : 'notes')} />
           <button className="act more" aria-expanded={mode === 'more'} aria-label="Бусад үйлдэл" onClick={() => setMode(mode === 'more' ? 'idle' : 'more')}>⋯</button>
         </div>
       )}
@@ -92,7 +93,6 @@ export function TaskCard({ goalId, container, task, today, flash, color, parentO
         </div>
       )}
       <div className="task-forms">
-        {mode === 'notes' && <NotesPanel notes={task.notes} today={today} onChange={(notes) => replace({ ...task, notes })} onClose={close} />}
         {mode === 'postpone' && <PostponeForm goal={container} task={task} today={today} onDone={(ts) => { close(); onTasksChange(ts); }} onCancel={close} />}
         {mode === 'edit' && <EditDatesForm start={task.start} end={task.end} today={today} endKey="end" onSave={(s, e) => { close(); replace({ ...task, start: s, end: e }); }} onCancel={close} />}
         {mode === 'budget' && <BudgetForm label="Ажлын төсөв" value={task.budget} onSave={(n) => { close(); replace({ ...task, budget: n }); }} onCancel={close} />}

@@ -28,9 +28,13 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
     <>
       <div className={goal.notes.length ? 'sum-card has-notes' : 'sum-card'} style={goalColor(goal)}>
         <div className="sum-head">
-          <DeadlineChip stats={s} complete={isGoalComplete(goal)} />
-          <span className="mono">{fmtDate(goal.start, today)} → {fmtDate(goal.deadline, today)}</span>
+          <div className="head-meta">
+            <DeadlineChip stats={s} complete={isGoalComplete(goal)} />
+            <span className="mono">{fmtDate(goal.start, today)} → {fmtDate(goal.deadline, today)}</span>
+          </div>
+          <NotesButton count={goal.notes.length} open={mode === 'notes'} onClick={() => setMode(mode === 'notes' ? 'idle' : 'notes')} />
         </div>
+        {mode === 'notes' && <NotesPanel notes={goal.notes} today={today} onChange={(notes) => onChange({ ...goal, notes })} onClose={close} />}
         <Timeline start={goal.start} end={goal.deadline} today={today} done={isGoalComplete(goal)} />
         <div className="tiles">
           <Tile label="Хугацаа" value={s.daysLeft >= 0 ? days(s.daysLeft) : `${days(-s.daysLeft)}`}
@@ -48,7 +52,6 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
           <div className="task-actions">
             <button className="act" onClick={() => setMode('extend')}>Хугацаа сунгах</button>
             <button className="act" onClick={() => setMode('edit')}>Хугацаа засах</button>
-            <NotesButton count={goal.notes.length} open={mode === 'notes'} onClick={() => setMode(mode === 'notes' ? 'idle' : 'notes')} />
             <button className="act more" aria-expanded={mode === 'more'} aria-label="Бусад үйлдэл" onClick={() => setMode(mode === 'more' ? 'idle' : 'more')}>⋯</button>
           </div>
         )}
@@ -60,7 +63,6 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
           </div>
         )}
         <div className="task-forms">
-          {mode === 'notes' && <NotesPanel notes={goal.notes} today={today} onChange={(notes) => onChange({ ...goal, notes })} onClose={close} />}
           {mode === 'move' && (
             <div className="pp"><label className="subtle">Аль төрөлд шилжүүлэх вэ?</label>
               <CategoryChips categories={categories} value={goal.categoryId} onChange={(id) => { close(); onChange({ ...goal, categoryId: id }); }} />

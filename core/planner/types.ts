@@ -74,6 +74,8 @@ export type Category = {
   icon: string;
   /** Palette slot 0..5. */
   color: number;
+  /** Running notes, oldest first. */
+  notes: Note[];
 };
 
 export type Goal = {

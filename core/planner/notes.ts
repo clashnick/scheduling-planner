@@ -1,4 +1,4 @@
-import type { Goal, Note, Task } from './types';
+import type { Category, Goal, Note, Task } from './types';
 
 export const NOTE_MAX = 2000;
 
@@ -27,9 +27,14 @@ export function notesBelow(tasks: Task[]): number {
   return tasks.reduce((n, t) => n + t.notes.length + notesBelow(t.tasks), 0);
 }
 
-/** Data saved before notes existed has no `notes` field: give every goal and task an empty list. */
-export function withNotes<T extends { goals: Goal[] }>(data: T): T {
+/** Data saved before notes existed has no `notes` field: give every type, goal and task an empty list. */
+export function withNotes<T extends { goals: Goal[]; categories?: Category[] }>(data: T): T {
   let changed = false;
+  const categories = data.categories?.map((c) => {
+    if (Array.isArray(c.notes)) return c;
+    changed = true;
+    return { ...c, notes: [] };
+  });
   const fixTask = (t: Task): Task => {
     const tasks = t.tasks.map(fixTask);
     if (Array.isArray(t.notes) && tasks.every((x, i) => x === t.tasks[i])) return t;
@@ -42,5 +47,5 @@ export function withNotes<T extends { goals: Goal[] }>(data: T): T {
     changed = true;
     return { ...g, notes: Array.isArray(g.notes) ? g.notes : [], tasks };
   });
-  return changed ? { ...data, goals } : data;
+  return changed ? { ...data, goals, ...(categories ? { categories } : {}) } : data;
 }
