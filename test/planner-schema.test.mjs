@@ -14,6 +14,7 @@ await db.exec(`
   create function auth.uid() returns uuid language sql stable as
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create role authenticated;
+  create role anon;
 `);
 await db.exec(sql('0001_schedule_engine.sql'));
 await db.exec(sql('0002_planner.sql'));
@@ -21,6 +22,7 @@ await db.exec(`grant usage on schema auth to authenticated;`);   // Supabase pro
 await db.exec(sql('0003_grants.sql'));
 await db.exec(sql('0004_notes.sql'));
 await db.exec(sql('0005_category_notes.sql'));
+await db.exec(sql('0006_friends.sql'));
 
 let pass = 0, fail = 0;
 const out = [];
@@ -114,6 +116,25 @@ await as(A, `update public.categories set notes = '[{"id":"c1","text":"Q1 зор
 record('types can have notes too', (await as(A, `select jsonb_array_length(notes) as n from public.categories where id = $1`, [cat])).rows[0].n === 1);
 record('goals start with an empty notes list', (await as(A, `select notes from public.goals where id = $1`, [goal])).rows[0].notes.length === 0);
 
+// ---------------------------------------------------------------- search (0006)
+await db.exec('reset role');
+await db.query(`update public.profiles set username = 'bat', display_name = 'Бат' where id = $1`, [B]);
+await db.query(`update public.profiles set username = 'dorj_99', display_name = 'Дорж' where id = $1`, [C]);
+const found = async (user, q) => (await as(user, `select username from public.search_profiles($1)`, [q])).rows.map((r) => r.username);
+record('exact username finds a private profile', JSON.stringify(await found(A, 'bat')) === '["bat"]');
+record('search ignores case and spaces', JSON.stringify(await found(A, '  BAT ')) === '["bat"]');
+record('part of a private name finds nothing', (await found(A, 'dor')).length === 0);
+record('fewer than 3 letters finds nothing', (await found(A, 'ba')).length === 0);
+record('you never find yourself', (await found(B, 'bat')).length === 0);
+await db.exec('reset role');
+await db.query(`update public.profiles set discoverable = true where id = $1`, [C]);
+record('a discoverable profile is found by its beginning', JSON.stringify(await found(A, 'dor')) === '["dorj_99"]');
+record('…or by display name', JSON.stringify(await found(A, 'Дор')) === '["dorj_99"]');
+await db.exec('reset role');
+await db.query(`update public.profiles set discoverable = false where id = $1`, [C]);
+try { await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;`); await db.query(`select * from public.search_profiles('bat')`); record('logged-out visitors cannot search', false, 'no error'); }
+catch { record('logged-out visitors cannot search', true); }
+
 // ---------------------------------------------------------------- friends
 await expectError('cannot befriend yourself', A, `insert into public.friendships (requester_id, addressee_id) values ($1, $1)`, [A]);
 await expectError('cannot send a request as someone else', C, `insert into public.friendships (requester_id, addressee_id) values ($1, $2)`, [A, B]);
@@ -173,8 +194,12 @@ record('events cannot be deleted', (await count(A, `delete from public.events re
 // ---------------------------------------------------------------- leaving and unfriending
 await as(B, `delete from public.goal_members where goal_id = $1 and user_id = $2`, [goal, B]);
 record('member can leave and then loses access', (await count(B, `select id from public.goals where id = $1`, [goal])) === 0);
+// re-share, then unfriend: the share must go too
+await as(A, `insert into public.goal_members (goal_id, user_id) values ($1, $2)`, [goal, B]);
+record('shared again while friends', (await count(B, `select id from public.goals where id = $1`, [goal])) === 1);
 await as(A, `delete from public.friendships where requester_id = $1`, [B]);
 record('either side can remove the friendship', (await count(B, `select 1 from public.friendships`)) === 0);
+record('unfriending stops sharing goals', (await count(B, `select id from public.goals where id = $1`, [goal])) === 0);
 
 // ---------------------------------------------------------------- account deletion
 await db.exec('reset role');

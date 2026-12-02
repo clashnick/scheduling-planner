@@ -25,3 +25,7 @@ export const CloudOffIcon = () => <svg {...svg}><path d="M3 3l18 18M8 7.5A6 6 0 
 export const NoteIcon = ({ size = 20 }: { size?: number }) => (
   <svg {...svg} width={size} height={size}><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5" /></svg>
 );
+export const UsersIcon = ({ size = 22 }: { size?: number }) => (
+  <svg {...svg} width={size} height={size}><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM21 19v-1a4 4 0 0 0-3-3.87M15.5 4.13a3.5 3.5 0 0 1 0 6.75" /></svg>
+);
+export const SearchIcon = () => <svg {...svg}><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>;

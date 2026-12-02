@@ -11,7 +11,12 @@ export type Route =
   | { name: 'task'; goalId: string; taskId: string }
   | { name: 'calendar' }
   | { name: 'alarm-test' }
-  | { name: 'auth' };
+  | { name: 'auth' }
+  | { name: 'friends'; tab: FriendsTab }
+  | { name: 'shared'; goalId: string };
+
+/** Tabs of the friends screen. */
+export type FriendsTab = 'people' | 'shared' | 'feed';
 
 const viewOf = (s: string | undefined): View => (s === 'tree' ? 'tree' : s === 'map' ? 'map' : 'list');
 const dec = decodeURIComponent;
@@ -21,6 +26,10 @@ export function parseRoute(hash: string): Route {
   if (h === 'calendar') return { name: 'calendar' };
   if (h === 'alarm-test') return { name: 'alarm-test' };
   if (h === 'auth') return { name: 'auth' };
+  let f = /^friends(?:\/(shared|feed))?$/.exec(h);
+  if (f) return { name: 'friends', tab: (f[1] as FriendsTab | undefined) ?? 'people' };
+  f = /^shared\/(.+)$/.exec(h);
+  if (f) return { name: 'shared', goalId: dec(f[1]!) };
   let m = /^goal\/([^/]+)\/t\/(.+)$/.exec(h);
   if (m) return { name: 'task', goalId: dec(m[1]!), taskId: dec(m[2]!) };
   m = /^goal\/([^/]+)\/task\/(.+)$/.exec(h);
@@ -43,6 +52,9 @@ export const href = {
   calendar: '#calendar',
   alarmTest: '#alarm-test',
   auth: '#auth',
+  friends: (tab: FriendsTab = 'people') => (tab === 'people' ? '#friends' : `#friends/${tab}`),
+  /** A friend's goal shared with me (read-only). */
+  shared: (goalId: string) => `#shared/${enc(goalId)}`,
   category: (id: string) => `#type/${enc(id)}`,
   categoryView: (id: string, v: View) => withView(`#type/${enc(id)}`, v),
   goal: (id: string) => `#goal/${enc(id)}`,

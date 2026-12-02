@@ -6,13 +6,22 @@ import { DeadlineChip, Tile, goalColor } from './parts';
 import { TaskList } from './TaskList';
 import { NotesButton, NotesPanel } from './Notes';
 import { Timeline } from './Timeline';
+import { nameOf, type Friend } from '../../../core/social';
+import { UsersIcon } from '../../app/icons';
+import { SharePanel } from '../social/SharePanel';
 import { days, fmtDate } from './text';
 
-type Mode = 'idle' | 'more' | 'move' | 'extend' | 'edit' | 'budget' | 'confirm-delete' | 'notes';
+type Mode = 'idle' | 'more' | 'move' | 'extend' | 'edit' | 'budget' | 'confirm-delete' | 'notes' | 'share';
 
-export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDelete }: {
+/** Accountability partners for this goal. */
+export type Sharing = {
+  signedIn: boolean; friends: Friend[]; sharedWith: string[];
+  onToggle: (userId: string, on: boolean) => Promise<boolean>;
+};
+
+export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDelete, sharing }: {
   goal: Goal | undefined; categories: Category[]; today: string; focusTaskId: string | null;
-  onChange: (g: Goal) => void; onDelete: (id: string) => void;
+  onChange: (g: Goal) => void; onDelete: (id: string) => void; sharing: Sharing;
 }) {
   const [mode, setMode] = useState<Mode>('idle');
   useEffect(() => {
@@ -35,6 +44,12 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
           <NotesButton count={goal.notes.length} open={mode === 'notes'} onClick={() => setMode(mode === 'notes' ? 'idle' : 'notes')} />
         </div>
         {mode === 'notes' && <NotesPanel notes={goal.notes} today={today} onChange={(notes) => onChange({ ...goal, notes })} onClose={close} />}
+        {sharing.sharedWith.length > 0 && mode !== 'share' && (
+          <button className="watchers" onClick={() => setMode('share')}>
+            <UsersIcon size={16} />
+            <span>{watcherNames(sharing)} харж байна</span>
+          </button>
+        )}
         <Timeline start={goal.start} end={goal.deadline} today={today} done={isGoalComplete(goal)} />
         <div className="tiles">
           <Tile label="Хугацаа" value={s.daysLeft >= 0 ? days(s.daysLeft) : `${days(-s.daysLeft)}`}
@@ -57,12 +72,14 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
         )}
         {mode === 'more' && (
           <div className="task-actions sub">
+            <button className="act" onClick={() => setMode('share')}>Найзтай хуваалцах</button>
             <button className="act" onClick={() => setMode('move')}>Төрөл солих</button>
             <button className="act" onClick={() => setMode('budget')}>Төсөв засах</button>
             <button className="act danger" onClick={() => setMode('confirm-delete')}>Устгах</button>
           </div>
         )}
         <div className="task-forms">
+          {mode === 'share' && <SharePanel friends={sharing.friends} sharedWith={sharing.sharedWith} signedIn={sharing.signedIn} onToggle={sharing.onToggle} onClose={close} />}
           {mode === 'move' && (
             <div className="pp"><label className="subtle">Аль төрөлд шилжүүлэх вэ?</label>
               <CategoryChips categories={categories} value={goal.categoryId} onChange={(id) => { close(); onChange({ ...goal, categoryId: id }); }} />
@@ -92,4 +109,11 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
         onTasksChange={(tasks) => onChange({ ...goal, tasks })} />
     </>
   );
+}
+
+/** "Бат, Дорж" or "Бат болон 2 найз". */
+function watcherNames(s: Sharing): string {
+  const names = s.sharedWith.map((id) => s.friends.find((f) => f.profile.id === id)).filter(Boolean).map((f) => nameOf(f!.profile));
+  if (!names.length) return `${s.sharedWith.length} найз`;
+  return names.length <= 2 ? names.join(', ') : `${names[0]} болон ${names.length - 1} найз`;
 }

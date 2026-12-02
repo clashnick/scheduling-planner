@@ -7,6 +7,9 @@ import { AlarmTestPage } from '../modules/alarms/AlarmTestPage';
 import { signOut, useUser } from '../modules/account/auth';
 import { AuthPage } from '../modules/account/AuthPage';
 import { SyncBanner } from '../modules/account/SyncBanner';
+import { FriendsPage } from '../modules/social/FriendsPage';
+import { SharedGoalPage } from '../modules/social/SharedGoalPage';
+import { useSocial } from '../modules/social/useSocial';
 import { CalendarPage } from '../modules/calendar/CalendarPage';
 import { plannerCalendarData } from '../modules/planner/calendarProvider';
 import { CategoryPage } from '../modules/planner/CategoryPage';
@@ -37,6 +40,7 @@ export function App() {
   const user = useUser();
   const [menuOpen, setMenuOpen] = useState(false);
   const all = goals ?? [];
+  const social = useSocial(user?.id ?? null, all.map((g) => g.id), today);
   const calendar = useMemo(() => plannerCalendarData(all, today), [all, today]);
   useEffect(() => setMenuOpen(false), [route]);
 
@@ -133,6 +137,10 @@ export function App() {
       : route.view === 'tree' ? <TreePage root={goalNode(goal, today)} today={today} onToggle={toggleTask} />
       : route.view === 'map' ? <MapPage root={goalNode(goal, today)} today={today} />
       : <GoalPage key={goal.id} goal={goal} categories={categories} today={today} focusTaskId={route.focusTaskId} onChange={saveGoal}
+          sharing={{
+            signedIn: !!user, friends: social.friends.friends, sharedWith: social.members.get(goal.id) ?? [],
+            onToggle: (uid, on) => social.act((a) => (on ? a.share(goal.id, uid) : a.unshare(goal.id, uid))),
+          }}
           onDelete={(id) => { update((gs) => gs.filter((g) => g.id !== id)); window.location.replace(category ? href.category(category.id) : href.home); }} />;
   } else if (route.name === 'task') {
     bar = <TopBar back saving={saving} color={`var(--g${(goal?.color ?? 0) % 6})`} actions={goal && switcher(null, (v) => href.goalView(goal.id, v))}
@@ -144,6 +152,13 @@ export function App() {
     body = <CalendarPage data={calendar} today={today}
       groups={all.map((g) => ({ id: g.id, name: g.name, color: `var(--g${g.color % 6})`, typeId: g.categoryId }))}
       types={categories.map((c) => ({ id: c.id, name: c.name, color: `var(--g${c.color % 6})`, icon: <CategoryIcon name={c.icon} size={15} /> }))} />;
+  } else if (route.name === 'friends') {
+    bar = <TopBar onMenu={() => setMenuOpen(true)} title="Найзууд" />;
+    body = <FriendsPage social={social} tab={route.tab} today={today} signedIn={!!user} />;
+  } else if (route.name === 'shared') {
+    const sg = social.shared.find((x) => x.goal.id === route.goalId);
+    bar = <TopBar back subtitle="Найзын зорилго" title={sg?.goal.name ?? 'Зорилго'} color={sg ? `var(--g${sg.goal.color % 6})` : undefined} />;
+    body = <SharedGoalPage goalId={route.goalId} social={social} today={today} />;
   } else if (route.name === 'auth') {
     bar = <TopBar back title="Бүртгэл" />;
     body = user ? <div className="empty"><b>Нэвтэрсэн байна</b>{user.email}</div>
@@ -159,7 +174,8 @@ export function App() {
       <SyncBanner status={status} onRetry={() => void sync?.syncNow()} />
       <main className="wrap">{crumbs.length > 0 && <Breadcrumbs items={crumbs} />}{body}</main>
       <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} theme={theme} onToggleTheme={toggleTheme}
-        current={route.name === 'home' ? 'home' : route.name === 'calendar' ? 'calendar' : 'other'}
+        current={route.name === 'home' ? 'home' : route.name === 'calendar' ? 'calendar' : route.name === 'friends' ? 'friends' : 'other'}
+        friendsBadge={social.badge}
         email={user === undefined ? undefined : user?.email ?? null} status={status}
         onSyncNow={() => void sync?.syncNow()} onSignOut={() => void doSignOut()} />
     </>

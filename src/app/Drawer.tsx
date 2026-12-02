@@ -1,12 +1,14 @@
 import { useEffect } from 'react';
 import { syncLine } from '../modules/account/SyncBanner';
 import type { SyncStatus } from '../sync/plannerSync';
-import { BellIcon, CalendarIcon, LoginIcon, LogoutIcon, MoonIcon, SunIcon, SyncIcon, TargetIcon, UserIcon } from './icons';
+import { BellIcon, CalendarIcon, LoginIcon, LogoutIcon, MoonIcon, SunIcon, SyncIcon, TargetIcon, UserIcon, UsersIcon } from './icons';
 import type { Theme } from './theme';
 import { href } from './useHashRoute';
 
 type Props = {
-  open: boolean; onClose: () => void; theme: Theme; onToggleTheme: () => void; current: 'home' | 'calendar' | 'other';
+  open: boolean; onClose: () => void; theme: Theme; onToggleTheme: () => void; current: 'home' | 'calendar' | 'friends' | 'other';
+  /** New friend requests + unseen partner news. */
+  friendsBadge: number;
   /** Signed-in email; null = guest; undefined = still checking. */
   email: string | null | undefined;
   status: SyncStatus | null;
@@ -15,7 +17,7 @@ type Props = {
 };
 
 /** Side menu opened from ☰: account, views and settings. Types live on the main screen. */
-export function Drawer({ open, onClose, theme, onToggleTheme, current, email, status, onSyncNow, onSignOut }: Props) {
+export function Drawer({ open, onClose, theme, onToggleTheme, current, friendsBadge, email, status, onSyncNow, onSignOut }: Props) {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
@@ -47,6 +49,9 @@ export function Drawer({ open, onClose, theme, onToggleTheme, current, email, st
         <h4>Харагдац</h4>
         <a className={current === 'home' ? 'drawer-item on' : 'drawer-item'} href={href.home} onClick={onClose}><TargetIcon /><span>Нүүр</span></a>
         <a className={current === 'calendar' ? 'drawer-item on' : 'drawer-item'} href={href.calendar} onClick={onClose}><CalendarIcon /><span>Календарь</span></a>
+        <a className={current === 'friends' ? 'drawer-item on' : 'drawer-item'} href={href.friends()} onClick={onClose}>
+          <UsersIcon /><span>Найзууд</span>{friendsBadge > 0 && <span className="drawer-badge" aria-label={`${friendsBadge} шинэ`}>{friendsBadge}</span>}
+        </a>
 
         <h4>Тохиргоо</h4>
         <button className="drawer-item" onClick={onToggleTheme} role="switch" aria-checked={theme === 'dark'}>
@@ -55,7 +60,7 @@ export function Drawer({ open, onClose, theme, onToggleTheme, current, email, st
         </button>
         <a className="drawer-item" href={href.alarmTest} onClick={onClose}><BellIcon /><span>Сэрүүлэг тест</span></a>
 
-        <p className="drawer-foot">Зорилгын төлөвлөгөө · v0.2</p>
+        <p className="drawer-foot">Зорилгын төлөвлөгөө · v0.3</p>
       </nav>
     </div>
   );

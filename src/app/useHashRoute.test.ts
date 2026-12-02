@@ -11,4 +11,10 @@ describe('routes', () => {
     [href.taskScreen('g1', 't1'), { name: 'task', goalId: 'g1', taskId: 't1' }],
     [href.calendar, { name: 'calendar' }],
   ])('%s', (hash, route) => expect(parseRoute(hash)).toEqual(route));
+  it('friends tabs and shared goals', () => {
+    expect(parseRoute('#friends')).toEqual({ name: 'friends', tab: 'people' });
+    expect(parseRoute('#friends/feed')).toEqual({ name: 'friends', tab: 'feed' });
+    expect(parseRoute(href.friends('shared'))).toEqual({ name: 'friends', tab: 'shared' });
+    expect(parseRoute(href.shared('g 1'))).toEqual({ name: 'shared', goalId: 'g 1' });
+  });
 });

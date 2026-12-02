@@ -127,3 +127,21 @@ export function NotesChip({ count, short }: { count: number; short?: boolean }) 
     </span>
   );
 }
+
+/** Someone else's notes: same sticky-note look, no editing. */
+export function NotesReadOnly({ notes, today }: { notes: Note[]; today: string }) {
+  if (!notes.length) return null;
+  return (
+    <section className="notes readonly" aria-label="Тэмдэглэл">
+      <span className="notes-title"><NoteIcon size={18} />Тэмдэглэл<span className="notes-n">{notes.length}</span></span>
+      <ol className="note-list">
+        {newestFirst(notes).map((n, i) => (
+          <li key={n.id} className="note" style={{ '--tilt': `${(i % 3) - 1}` } as React.CSSProperties}>
+            <p className="note-text">{n.text}</p>
+            <div className="note-foot"><time dateTime={n.at}>{noteTime(n.at, today)}{n.edited && <em> · засварласан</em>}</time></div>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
