@@ -1,6 +1,7 @@
 :root {
   --bg: #eef2f4; --surface: #ffffff; --surface-2: #f4f7f8; --fg: #14232d; --muted: #586b78; --line: #d9e1e6;
   --accent: #0b7a75; --accent-ink: #ffffff; --ok: #2f7d3b; --warn: #a85d00; --bad: #b3283f; --y: #b98a00; --p: #8e3fb0;
+  --note: #f5c242; --note-deep: #d99a12; --note-ink: #6b4a00; --note-paper: #fffaeb; --note-line: #f1e1ad; --note-on: #3d2a00;
   --rs: #1f9d55; --re: #f76707;
   --g0: #0b7a75; --g1: #4a4fb0; --g2: #b8325a; --g3: #2f6f9f; --g4: #8a5a2b; --g5: #5f7d1c;
   --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -11,6 +12,7 @@
 :root[data-theme="dark"] {
     --bg: #0e171d; --surface: #15222b; --surface-2: #1b2b35; --fg: #e5edf2; --muted: #93a5b2; --line: #273945;
     --accent: #43c9bf; --accent-ink: #05201e; --ok: #6fcf7e; --warn: #f0a54a; --bad: #ff7a8f; --y: #f2c744; --p: #c58cf0;
+    --note: #f0bd3e; --note-deep: #b97f0c; --note-ink: #f7d98a; --note-paper: #221f14; --note-line: #3d3620; --note-on: #2b1d00;
     --rs: #2fb86a; --re: #ff8a2b;
     --g0: #43c9bf; --g1: #8f94f2; --g2: #ff7a96; --g3: #6aa9f0; --g4: #d2a06a; --g5: #a6cf5a;
     color-scheme: dark;
@@ -496,3 +498,79 @@ a.crumb:hover { border-color: var(--muted); }
 .crumb span { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.3; }
 .crumb.here { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--surface)); }
 .crumb.here span { color: var(--accent); }
+
+
+/* ------------------------------------------------------------------ notes */
+/* marker: a dog-eared page corner on anything that has notes */
+.has-notes { position: relative; }
+.has-notes::after {
+  content: ""; position: absolute; top: 0; right: 0; z-index: 3; width: 26px; height: 26px; pointer-events: none;
+  background:
+    linear-gradient(225deg, var(--bg) 0 50%, transparent 50%),
+    linear-gradient(225deg, transparent 50%, color-mix(in srgb, var(--note) 70%, #fff) 50%, var(--note) 78%, var(--note-deep) 100%);
+  border-bottom-left-radius: 7px;
+  filter: drop-shadow(-1.5px 1.5px 1.5px rgb(0 0 0 / 0.22));
+}
+.cnode.has-notes::after { width: 20px; height: 20px; border-bottom-left-radius: 5px; }
+.cnode-row .cnode-name { min-width: 0; overflow-wrap: break-word; word-break: normal; }
+.cnode-row.sub .note-chip { padding: 0 7px; font-size: 11px; }
+.task.has-notes .task-head, .sum-card.has-notes .sum-head, .goal.has-notes .goal-head { padding-right: 34px; }
+
+/* notes button in a card's action bar */
+.act.note-btn { flex: 0 0 56px; position: relative; display: grid; place-items: center; color: var(--muted); }
+.act.note-btn.has { color: var(--note-ink); }
+.act.note-btn[aria-expanded="true"] { color: var(--accent); background: var(--surface-2); }
+.note-count {
+  position: absolute; top: 5px; right: 8px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  display: grid; place-items: center; font-size: 10.5px; font-weight: 800; line-height: 1;
+  background: var(--note); color: var(--note-on); box-shadow: 0 0 0 2px var(--surface);
+}
+
+/* small "N тэмдэглэл" pill (goal list, tree) */
+.chip.note-chip { gap: 4px; background: color-mix(in srgb, var(--note) 20%, var(--surface)); color: var(--note-ink);
+  border-color: color-mix(in srgb, var(--note) 55%, transparent); }
+.map-card { position: relative; }
+.map-note { position: absolute; bottom: 4px; right: 5px; display: inline-flex; align-items: center; gap: 2px; padding: 0 5px 0 4px;
+  border-radius: 999px; font-size: 10px; font-weight: 800; line-height: 15px; background: var(--note); color: var(--note-on);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); }
+
+/* the notes pad */
+.notes { display: grid; gap: 14px; padding: 14px 14px 16px; background: var(--note-paper);
+  border-top: 1px dashed color-mix(in srgb, var(--note) 70%, transparent); animation: notes-in 0.18s ease-out; }
+@keyframes notes-in { from { opacity: 0; transform: translateY(-4px); } }
+.notes-head { display: flex; align-items: center; justify-content: space-between; }
+.notes-title { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; color: var(--note-ink); }
+.notes-n { background: var(--note); color: var(--note-on); border-radius: 999px; padding: 0 8px; font-size: 12px; line-height: 20px; }
+.notes-x { font-size: 22px; line-height: 1; color: var(--muted); }
+
+.notes textarea {
+  width: 100%; resize: vertical; font: inherit; font-size: 15px; color: var(--fg);
+  line-height: 26px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--note-line);
+  background-color: var(--surface);
+  background-image: repeating-linear-gradient(to bottom, transparent 0 25px, var(--note-line) 25px 26px);
+  background-attachment: local;
+}
+.notes textarea:focus { outline: 2px solid var(--note); outline-offset: 1px; border-color: transparent; }
+.note-compose-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; }
+
+.note-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 16px; }
+.note {
+  position: relative; padding: 12px 12px 8px; background: var(--surface);
+  border: 1px solid var(--note-line); border-left: 4px solid var(--note); border-radius: 4px 12px 12px 4px;
+  box-shadow: 0 8px 16px -12px rgb(0 0 0 / 0.45);
+  transform: rotate(calc(var(--tilt, 0) * 0.35deg));
+}
+/* a strip of tape holding the note */
+.note::before { content: ""; position: absolute; top: -8px; left: 50%; width: 46px; height: 15px; translate: -50% 0; rotate: -3deg;
+  background: color-mix(in srgb, var(--note) 45%, transparent); border-radius: 2px; }
+.note-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.5; color: var(--fg); }
+.note-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+.note-foot time { font-family: var(--font-mono); font-size: 11.5px; }
+.note-foot em { font-style: normal; }
+.note-acts { display: inline-flex; align-items: center; gap: 4px; }
+.note-link { appearance: none; border: 0; background: none; font: inherit; font-weight: 700; color: var(--accent); padding: 4px 6px; border-radius: 6px; cursor: pointer; }
+.note-link:hover { background: var(--surface-2); }
+.note-link.danger { color: var(--bad); }
+.notes-empty { margin: 0; text-align: center; font-size: 13px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .notes { animation: none; } .note { transform: none; } }
+.cnode.has-notes > .cnode-row:first-child { padding-right: 16px; }

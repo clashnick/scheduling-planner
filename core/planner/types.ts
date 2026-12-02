@@ -28,6 +28,9 @@ export type ShiftEntry = {
 
 export type TaskHistoryEntry = PostponeEntry | ShiftEntry;
 
+/** A dated note on a goal or task. `at` / `edited` are full timestamps (ISO). */
+export type Note = { id: string; text: string; at: string; edited?: string };
+
 export type Task = {
   id: string;
   name: string;
@@ -40,6 +43,8 @@ export type Task = {
   /** Budget in whole tugriks. 0 = not set. */
   budget: number;
   history: TaskHistoryEntry[];
+  /** Running notes, oldest first. */
+  notes: Note[];
   /** Subtasks. A task works like a small goal: its own tasks, timeline and budget. */
   tasks: Task[];
 };
@@ -84,4 +89,6 @@ export type Goal = {
   budget: number;
   tasks: Task[];
   extensions: GoalExtension[];
+  /** Running notes, oldest first. */
+  notes: Note[];
 };

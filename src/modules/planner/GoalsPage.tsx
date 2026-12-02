@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { budgetRollup, formatMoney, goalStats, isGoalComplete, isGoalOverdue, type Category, type Goal } from '../../../core/planner';
+import { budgetRollup, formatMoney, goalStats, isGoalComplete, isGoalOverdue, notesBelow, type Category, type Goal } from '../../../core/planner';
 import { href } from '../../app/useHashRoute';
 import { ColorSwatches, nextFreeColor } from './ColorSwatches';
 import { GoalForm, type NewGoal } from './forms';
+import { NotesChip } from './Notes';
 import { Timeline } from './Timeline';
 import { DeadlineChip, Tile, goalColor } from './parts';
 import { days, fmtDate } from './text';
@@ -30,7 +31,7 @@ export function GoalsPage({ goals, allGoals, categoryId, categories, today, onCr
             const s = goalStats(g, today);
             const m = budgetRollup(g);
             return (
-              <div key={g.id} className={isGoalOverdue(g, today) ? 'goal st-over' : 'goal'} style={goalColor(g)}>
+              <div key={g.id} className={['goal', isGoalOverdue(g, today) && 'st-over', g.notes.length > 0 && 'has-notes'].filter(Boolean).join(' ')} style={goalColor(g)}>
                 <div className="goal-head">
                   <a href={href.goal(g.id)}><h3>{g.name}</h3></a>
                   <span className="mono">→ {fmtDate(g.deadline, today)}</span>
@@ -47,6 +48,7 @@ export function GoalsPage({ goals, allGoals, categoryId, categories, today, onCr
                     {s.plannedOverrun > 0 && <span className="chip warn">+{days(s.plannedOverrun)} хэтэрнэ</span>}
                     {s.late > 0 && <span className="chip late">{s.late} ажил хоцорсон</span>}
                     {s.soon > 0 && <span className="chip soon">{s.soon} ажил дөхсөн</span>}
+                    <NotesChip count={g.notes.length + notesBelow(g.tasks)} />
                   </div>
                   <Timeline start={g.start} end={g.deadline} today={today} done={isGoalComplete(g)} compact />
                   <div className="tiles">

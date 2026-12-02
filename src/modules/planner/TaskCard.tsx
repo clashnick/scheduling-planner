@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { budgetRollup, countTasks, diffDays, durationDays, formatMoney, taskState, type Container, type Task } from '../../../core/planner';
 import { href } from '../../app/useHashRoute';
 import { BudgetForm, EditDatesForm, PostponeForm } from './forms';
+import { NotesButton, NotesPanel } from './Notes';
 import { TaskStatusChip, Tile } from './parts';
 import { Timeline } from './Timeline';
 import { days, fmtDate } from './text';
 
-type Mode = 'idle' | 'more' | 'postpone' | 'edit' | 'budget' | 'confirm-delete';
+type Mode = 'idle' | 'more' | 'postpone' | 'edit' | 'budget' | 'confirm-delete' | 'notes';
 
 /**
  * One task in a list. `container` is what holds it and its siblings (the goal, or a parent task);
@@ -34,7 +35,8 @@ export function TaskCard({ goalId, container, task, today, flash, color, parentO
     : st === 'wait' ? `${fmtDate(task.start, today)}-нд эхэлнэ`
     : left === 0 ? 'өнөөдөр дуусна' : `${days(left)} үлдсэн`;
 
-  const cls = ['task', task.done && 'done', st === 'soon' && 'st-soon', st === 'late' && 'st-late', flash && 'flash'].filter(Boolean).join(' ');
+  const cls = ['task', task.done && 'done', st === 'soon' && 'st-soon', st === 'late' && 'st-late', flash && 'flash',
+    task.notes.length > 0 && 'has-notes'].filter(Boolean).join(' ');
   return (
     <li className={cls} id={`task-${task.id}`} style={{ '--c': color } as React.CSSProperties}>
       <div className="task-head">
@@ -75,10 +77,11 @@ export function TaskCard({ goalId, container, task, today, flash, color, parentO
         </details>
       )}
 
-      {(mode === 'idle' || mode === 'more') && (
+      {(mode === 'idle' || mode === 'more' || mode === 'notes') && (
         <div className="task-actions">
           {!task.done && <button className="act" onClick={() => setMode('postpone')}>Хойшлуулах</button>}
           <button className="act" onClick={() => setMode('edit')}>Хугацаа засах</button>
+          <NotesButton count={task.notes.length} open={mode === 'notes'} onClick={() => setMode(mode === 'notes' ? 'idle' : 'notes')} />
           <button className="act more" aria-expanded={mode === 'more'} aria-label="Бусад үйлдэл" onClick={() => setMode(mode === 'more' ? 'idle' : 'more')}>⋯</button>
         </div>
       )}
@@ -89,6 +92,7 @@ export function TaskCard({ goalId, container, task, today, flash, color, parentO
         </div>
       )}
       <div className="task-forms">
+        {mode === 'notes' && <NotesPanel notes={task.notes} today={today} onChange={(notes) => replace({ ...task, notes })} onClose={close} />}
         {mode === 'postpone' && <PostponeForm goal={container} task={task} today={today} onDone={(ts) => { close(); onTasksChange(ts); }} onCancel={close} />}
         {mode === 'edit' && <EditDatesForm start={task.start} end={task.end} today={today} endKey="end" onSave={(s, e) => { close(); replace({ ...task, start: s, end: e }); }} onCancel={close} />}
         {mode === 'budget' && <BudgetForm label="Ажлын төсөв" value={task.budget} onSave={(n) => { close(); replace({ ...task, budget: n }); }} onCancel={close} />}

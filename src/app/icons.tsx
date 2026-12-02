@@ -21,3 +21,7 @@ export const SyncIcon = () => <svg {...svg}><path d="M20 11a8 8 0 0 0-14.5-4.5L4
 export const LogoutIcon = () => <svg {...svg}><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h11" /></svg>;
 export const LoginIcon = () => <svg {...svg}><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 8l4 4-4 4M14 12H3" /></svg>;
 export const CloudOffIcon = () => <svg {...svg}><path d="M3 3l18 18M8 7.5A6 6 0 0 1 18 11a4 4 0 0 1 2.5 6.8M16 18H7a5 5 0 0 1-1.6-9.7" /></svg>;
+/** A page with lines and a folded corner. */
+export const NoteIcon = ({ size = 20 }: { size?: number }) => (
+  <svg {...svg} width={size} height={size}><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5" /></svg>
+);

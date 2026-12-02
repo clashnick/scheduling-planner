@@ -19,6 +19,7 @@ await db.exec(sql('0001_schedule_engine.sql'));
 await db.exec(sql('0002_planner.sql'));
 await db.exec(`grant usage on schema auth to authenticated;`);   // Supabase provides this
 await db.exec(sql('0003_grants.sql'));
+await db.exec(sql('0004_notes.sql'));
 
 let pass = 0, fail = 0;
 const out = [];
@@ -85,19 +86,30 @@ await as(A, `delete from public.tasks where id = $1`, [bp]);
 
 // ---------------------------------------------------------------- sync rules
 const before = (await as(A, `select updated_at from public.tasks where id = $1`, [t1])).rows[0].updated_at;
-await as(A, `update public.tasks set name = 'Listening (new)', changed_at = '2026-11-29T12:00:00Z' where id = $1`, [t1]);
+await as(A, `update public.tasks set name = 'Listening (new)', changed_at = '2099-01-01T12:00:00Z' where id = $1`, [t1]);
 // a phone that was offline sends an edit made earlier: it must not overwrite the newer one
-await as(A, `update public.tasks set name = 'Listening (old offline edit)', changed_at = '2026-11-29T10:00:00Z' where id = $1`, [t1]);
+await as(A, `update public.tasks set name = 'Listening (old offline edit)', changed_at = '2099-01-01T10:00:00Z' where id = $1`, [t1]);
 const row = (await as(A, `select name, updated_at from public.tasks where id = $1`, [t1])).rows[0];
 record('newest edit wins: stale offline edit is ignored', row.name === 'Listening (new)', row.name);
 record('server stamps updated_at on write', row.updated_at >= before);
-await as(A, `update public.tasks set name = 'Listening v3', changed_at = '2026-11-29T13:00:00Z' where id = $1`, [t1]);
+await as(A, `update public.tasks set name = 'Listening v3', changed_at = '2099-01-01T13:00:00Z' where id = $1`, [t1]);
 record('a newer edit still applies', (await as(A, `select name from public.tasks where id = $1`, [t1])).rows[0].name === 'Listening v3');
-await as(A, `update public.tasks set deleted_at = now(), changed_at = '2026-11-29T14:00:00Z' where id = $1`, [t2]);
+await as(A, `update public.tasks set deleted_at = now(), changed_at = '2099-01-01T14:00:00Z' where id = $1`, [t2]);
 record('soft delete keeps the row so other devices learn about it',
   (await count(A, `select id from public.tasks where id = $1 and deleted_at is not null`, [t2])) === 1);
 const pulled = await count(A, `select id from public.tasks where updated_at > $1`, [before]);
 record('pull by updated_at returns changed rows', pulled >= 2, `got ${pulled}`);
+
+// ---------------------------------------------------------------- notes (0004)
+await as(A, `update public.tasks set notes = '[{"id":"n1","text":"Section 2 хэцүү","at":"2026-12-01T09:00:00Z"}]', changed_at = '2099-02-01T00:00:00Z' where id = $1`, [t1]);
+record('notes are stored on a task', (await as(A, `select notes->0->>'text' as t from public.tasks where id = $1`, [t1])).rows[0].t === 'Section 2 хэцүү');
+await expectError('notes must be a list', A, `update public.goals set notes = '{"text":"x"}' where id = $1`, [goal]);
+// an older app version upserts the row without the notes column: the notes survive
+await as(A, `insert into public.tasks (id, goal_id, name, start_on, end_on, changed_at) values ($1, $2, 'Listening v4', '2026-12-01', '2027-01-15', '2099-02-02T00:00:00Z')
+   on conflict (id) do update set name = excluded.name, changed_at = excluded.changed_at`, [t1, goal]);
+record('an old app version saving the task keeps its notes',
+  (await as(A, `select jsonb_array_length(notes) as n from public.tasks where id = $1`, [t1])).rows[0].n === 1);
+record('goals start with an empty notes list', (await as(A, `select notes from public.goals where id = $1`, [goal])).rows[0].notes.length === 0);
 
 // ---------------------------------------------------------------- friends
 await expectError('cannot befriend yourself', A, `insert into public.friendships (requester_id, addressee_id) values ($1, $1)`, [A]);
@@ -136,7 +148,7 @@ record('viewer role unchanged after self-promotion attempt', role === 'viewer');
 
 // ---------------------------------------------------------------- co-op (editor)
 await as(A, `update public.goal_members set role = 'editor' where goal_id = $1 and user_id = $2`, [goal, B]);
-record('editor can edit a task', (await count(B, `update public.tasks set done = true, done_on = '2026-12-03', changed_at = now() + interval '1 hour' where id = $1 returning id`, [t1a])) === 1);
+record('editor can edit a task', (await count(B, `update public.tasks set done = true, done_on = '2026-12-03', changed_at = '2099-01-02T00:00:00Z' where id = $1 returning id`, [t1a])) === 1);
 await as(B, `insert into public.tasks (id, goal_id, name, start_on, end_on, assignee_id) values ($1, $2, 'Book exam', '2026-12-01', '2026-12-05', $3)`, [uuid(), goal, B]);
 record('editor can add a task assigned to self', true);
 await expectError('editor cannot take over the goal', B, `update public.goals set owner_id = $1 where id = $2`, [B, goal]);

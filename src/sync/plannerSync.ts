@@ -1,3 +1,4 @@
+import { withNotes } from '../../core/planner';
 import {
   acknowledge, diffPlanner, EMPTY, EMPTY_OUTBOX, enqueue, ensureUuids, keyOf, mergePulled, pendingCount, pushOrder,
   type Change, type EventRow, type Outbox, type PlannerData,
@@ -108,7 +109,7 @@ export class PlannerSync {
     const newId = deps.newId ?? (() => crypto.randomUUID());
     const saved = await deps.storage.load();
     const base = saved ?? fresh(deps.defaults());
-    const data = ensureUuids(base.data, newId);
+    const data = withNotes(ensureUuids(base.data, newId));
     const sync = new PlannerSync(deps, data === base.data ? base : { ...base, data });
     const repaired = sync.repairIfNeeded();
     if (!saved || data !== base.data || repaired) await sync.persist();

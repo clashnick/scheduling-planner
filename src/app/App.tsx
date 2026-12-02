@@ -58,7 +58,7 @@ export function App() {
 
   const createGoal = (g: NewGoal) => {
     const id = crypto.randomUUID();
-    update((gs) => [...gs, { id, ...g, tasks: [], extensions: [] }]);
+    update((gs) => [...gs, { id, ...g, tasks: [], extensions: [], notes: [] }]);
     window.location.hash = href.goal(id);
   };
   const toggleTask = (goalId: string, taskId: string) =>

@@ -7,3 +7,4 @@ export * from './budget';
 export * from './tree';
 export * from './timeline';
 export * from './category';
+export * from './notes';

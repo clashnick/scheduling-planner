@@ -1,0 +1,125 @@
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { addDays, addNote, editNote, newestFirst, NOTE_MAX, removeNote, type Note } from '../../../core/planner';
+import { NoteIcon } from '../../app/icons';
+import { fmtDate } from './text';
+
+const localDay = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** "Өнөөдөр 09:30", "Өчигдөр 14:10", "11/28 08:05". */
+export function noteTime(at: string, today: string): string {
+  const d = new Date(at);
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const day = localDay(d);
+  if (day === today) return `Өнөөдөр ${hm}`;
+  if (day === addDays(today, -1)) return `Өчигдөр ${hm}`;
+  return `${fmtDate(day, today)} ${hm}`;
+}
+
+/** Notes button for a card's action bar: page icon + count bubble. */
+export function NotesButton({ count, open, onClick }: { count: number; open: boolean; onClick: () => void }) {
+  return (
+    <button className={count ? 'act note-btn has' : 'act note-btn'} aria-expanded={open} onClick={onClick}
+      aria-label={count ? `Тэмдэглэл (${count})` : 'Тэмдэглэл нэмэх'} title="Тэмдэглэл">
+      <NoteIcon size={19} />
+      {count > 0 && <span className="note-count">{count}</span>}
+    </button>
+  );
+}
+
+/**
+ * The notes of one goal or task, newest first, styled like sticky notes on a pad.
+ * Write at the top (Ctrl/⌘ + Enter saves); each note can be edited or deleted.
+ */
+export function NotesPanel({ notes, today, onChange, onClose }: {
+  notes: Note[]; today: string; onChange: (notes: Note[]) => void; onClose: () => void;
+}) {
+  const [draft, setDraft] = useState('');
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editText, setEditText] = useState('');
+  const [confirm, setConfirm] = useState<string | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => { box.current?.focus(); }, []);
+
+  const now = () => new Date().toISOString();
+  const save = () => {
+    const next = addNote(notes, draft, now(), crypto.randomUUID());
+    if (next !== notes) { onChange(next); setDraft(''); }
+  };
+  const saveEdit = (id: string) => { onChange(editNote(notes, id, editText, now())); setEditing(null); };
+  const submitOnCtrlEnter = (fn: () => void) => (e: KeyboardEvent) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); fn(); }
+    if (e.key === 'Escape') { e.preventDefault(); if (editing) setEditing(null); else onClose(); }
+  };
+
+  return (
+    <section className="notes" aria-label="Тэмдэглэл">
+      <header className="notes-head">
+        <span className="notes-title"><NoteIcon size={18} />Тэмдэглэл{notes.length > 0 && <span className="notes-n">{notes.length}</span>}</span>
+        <button className="icon-btn notes-x" aria-label="Хаах" onClick={onClose}>×</button>
+      </header>
+
+      <div className="note-compose">
+        <textarea ref={box} rows={3} maxLength={NOTE_MAX} value={draft} onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={submitOnCtrlEnter(save)} placeholder="Юу анзаарсан, юу сурсан, юу хэцүү байсан…" aria-label="Шинэ тэмдэглэл" />
+        <div className="note-compose-row">
+          <span className="subtle">{draft.length > NOTE_MAX - 200 ? `${draft.length}/${NOTE_MAX}` : 'Ctrl + Enter = хадгалах'}</span>
+          <button className="btn primary small" disabled={!draft.trim()} onClick={save}>Хадгалах</button>
+        </div>
+      </div>
+
+      {notes.length === 0
+        ? <p className="notes-empty">Одоогоор тэмдэглэл алга. Санаа, асуудал, сурсан зүйлээ энд үлдээгээрэй.</p>
+        : (
+          <ol className="note-list">
+            {newestFirst(notes).map((n, i) => (
+              <li key={n.id} className="note" style={{ '--tilt': `${(i % 3) - 1}` } as React.CSSProperties}>
+                {editing === n.id ? (
+                  <>
+                    <textarea rows={3} autoFocus maxLength={NOTE_MAX} value={editText} onChange={(e) => setEditText(e.target.value)}
+                      onKeyDown={submitOnCtrlEnter(() => saveEdit(n.id))} aria-label="Тэмдэглэл засах" />
+                    <div className="note-foot">
+                      <span />
+                      <span className="note-acts">
+                        <button className="btn small" onClick={() => setEditing(null)}>Болих</button>
+                        <button className="btn primary small" onClick={() => saveEdit(n.id)}>Хадгалах</button>
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <p className="note-text">{n.text}</p>
+                    <div className="note-foot">
+                      <time dateTime={n.at}>{noteTime(n.at, today)}{n.edited && <em> · засварласан</em>}</time>
+                      {confirm === n.id ? (
+                        <span className="note-acts">
+                          <span>Устгах уу?</span>
+                          <button className="btn danger small" onClick={() => { onChange(removeNote(notes, n.id)); setConfirm(null); }}>Тийм</button>
+                          <button className="btn small" onClick={() => setConfirm(null)}>Үгүй</button>
+                        </span>
+                      ) : (
+                        <span className="note-acts">
+                          <button className="note-link" onClick={() => { setEditing(n.id); setEditText(n.text); setConfirm(null); }}>Засах</button>
+                          <button className="note-link danger" onClick={() => setConfirm(n.id)}>Устгах</button>
+                        </span>
+                      )}
+                    </div>
+                  </>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+    </section>
+  );
+}
+
+/** Small amber pill: how many notes are in here (a goal and everything under it). */
+export function NotesChip({ count, short }: { count: number; short?: boolean }) {
+  if (!count) return null;
+  return (
+    <span className="chip note-chip" title={`${count} тэмдэглэл`}>
+      <NoteIcon size={13} />{short ? count : `${count} тэмдэглэл`}
+    </span>
+  );
+}

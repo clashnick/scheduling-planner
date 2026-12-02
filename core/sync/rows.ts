@@ -1,4 +1,4 @@
-import type { Category, Goal, GoalExtension, ISODate, Task, TaskHistoryEntry } from '../planner';
+import type { Category, Goal, GoalExtension, ISODate, Note, Task, TaskHistoryEntry } from '../planner';
 
 /**
  * The app works with nested trees (goal → tasks → subtasks).
@@ -8,12 +8,12 @@ import type { Category, Goal, GoalExtension, ISODate, Task, TaskHistoryEntry } f
 export type CategoryRow = { id: string; name: string; icon: string; color: number; position: number };
 export type GoalRow = {
   id: string; category_id: string | null; name: string; start_on: ISODate; deadline: ISODate;
-  color: number; budget: number; extensions: GoalExtension[];
+  color: number; budget: number; extensions: GoalExtension[]; notes: Note[];
 };
 export type TaskRow = {
   id: string; goal_id: string; parent_id: string | null; position: number; name: string; detail: string;
   start_on: ISODate; end_on: ISODate; done: boolean; done_on: ISODate | null; created_on: ISODate;
-  budget: number; history: TaskHistoryEntry[];
+  budget: number; history: TaskHistoryEntry[]; notes: Note[];
 };
 
 /** Sync bookkeeping on every row. */
@@ -51,7 +51,7 @@ export function flatten(data: PlannerData): Flat {
       tasks.push({
         id: t.id, goal_id: goalId, parent_id: parentId, position: i, name: t.name, detail: t.detail,
         start_on: t.start, end_on: t.end, done: t.done, done_on: t.doneOn, created_on: t.createdOn,
-        budget: t.budget, history: t.history,
+        budget: t.budget, history: t.history, notes: t.notes,
       });
       walk(t.tasks, goalId, t.id);
     });
@@ -59,7 +59,7 @@ export function flatten(data: PlannerData): Flat {
     walk(g.tasks, g.id, null);
     return {
       id: g.id, category_id: g.categoryId || null, name: g.name, start_on: g.start, deadline: g.deadline,
-      color: g.color, budget: g.budget, extensions: g.extensions,
+      color: g.color, budget: g.budget, extensions: g.extensions, notes: g.notes,
     };
   });
   const categories = data.categories.map((c, i): CategoryRow => ({ id: c.id, name: c.name, icon: c.icon, color: c.color, position: i }));
@@ -80,11 +80,11 @@ export function assemble(flat: Flat): PlannerData {
       .sort((a, b) => a.position - b.position)
       .map((t) => ({
         id: t.id, name: t.name, detail: t.detail, start: t.start_on, end: t.end_on, done: t.done,
-        doneOn: t.done_on, createdOn: t.created_on, budget: t.budget, history: t.history, tasks: build(t.id),
+        doneOn: t.done_on, createdOn: t.created_on, budget: t.budget, history: t.history, notes: t.notes, tasks: build(t.id),
       }));
   const goals = flat.goals.map((g): Goal => ({
     id: g.id, name: g.name, categoryId: g.category_id ?? '', start: g.start_on, deadline: g.deadline,
-    color: g.color, budget: g.budget, extensions: g.extensions, tasks: build(`goal:${g.id}`),
+    color: g.color, budget: g.budget, extensions: g.extensions, notes: g.notes, tasks: build(`goal:${g.id}`),
   }));
   const categories = flat.categories
     .slice()
@@ -105,12 +105,12 @@ export function pickRow(table: TableName, r: Record<string, unknown>): CategoryR
   if (table === 'goals') {
     return {
       id: s('id'), category_id: (r.category_id as string | null) ?? null, name: s('name'), start_on: s('start_on'),
-      deadline: s('deadline'), color: n('color'), budget: n('budget'), extensions: arr('extensions'),
+      deadline: s('deadline'), color: n('color'), budget: n('budget'), extensions: arr('extensions'), notes: arr('notes'),
     };
   }
   return {
     id: s('id'), goal_id: s('goal_id'), parent_id: (r.parent_id as string | null) ?? null, position: n('position'),
     name: s('name'), detail: s('detail'), start_on: s('start_on'), end_on: s('end_on'), done: Boolean(r.done),
-    done_on: (r.done_on as string | null) ?? null, created_on: s('created_on'), budget: n('budget'), history: arr('history'),
+    done_on: (r.done_on as string | null) ?? null, created_on: s('created_on'), budget: n('budget'), history: arr('history'), notes: arr('notes'),
   };
 }

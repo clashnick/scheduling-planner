@@ -4,10 +4,11 @@ import { CategoryChips } from './CategoryForm';
 import { BudgetForm, EditDatesForm, ExtendForm } from './forms';
 import { DeadlineChip, Tile, goalColor } from './parts';
 import { TaskList } from './TaskList';
+import { NotesButton, NotesPanel } from './Notes';
 import { Timeline } from './Timeline';
 import { days, fmtDate } from './text';
 
-type Mode = 'idle' | 'more' | 'move' | 'extend' | 'edit' | 'budget' | 'confirm-delete';
+type Mode = 'idle' | 'more' | 'move' | 'extend' | 'edit' | 'budget' | 'confirm-delete' | 'notes';
 
 export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDelete }: {
   goal: Goal | undefined; categories: Category[]; today: string; focusTaskId: string | null;
@@ -25,7 +26,7 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
   const close = () => setMode('idle');
   return (
     <>
-      <div className="sum-card" style={goalColor(goal)}>
+      <div className={goal.notes.length ? 'sum-card has-notes' : 'sum-card'} style={goalColor(goal)}>
         <div className="sum-head">
           <DeadlineChip stats={s} complete={isGoalComplete(goal)} />
           <span className="mono">{fmtDate(goal.start, today)} → {fmtDate(goal.deadline, today)}</span>
@@ -43,10 +44,11 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
         {s.plannedOverrun > 0 && s.lastEnd && (
           <div className="banner">Ажлууд дуусах хугацаанаас <b>{days(s.plannedOverrun)}</b> хэтэрч байна (сүүлийнх нь <span className="mono">{fmtDate(s.lastEnd, today)}</span>).</div>
         )}
-        {(mode === 'idle' || mode === 'more') && (
+        {(mode === 'idle' || mode === 'more' || mode === 'notes') && (
           <div className="task-actions">
             <button className="act" onClick={() => setMode('extend')}>Хугацаа сунгах</button>
             <button className="act" onClick={() => setMode('edit')}>Хугацаа засах</button>
+            <NotesButton count={goal.notes.length} open={mode === 'notes'} onClick={() => setMode(mode === 'notes' ? 'idle' : 'notes')} />
             <button className="act more" aria-expanded={mode === 'more'} aria-label="Бусад үйлдэл" onClick={() => setMode(mode === 'more' ? 'idle' : 'more')}>⋯</button>
           </div>
         )}
@@ -58,6 +60,7 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
           </div>
         )}
         <div className="task-forms">
+          {mode === 'notes' && <NotesPanel notes={goal.notes} today={today} onChange={(notes) => onChange({ ...goal, notes })} onClose={close} />}
           {mode === 'move' && (
             <div className="pp"><label className="subtle">Аль төрөлд шилжүүлэх вэ?</label>
               <CategoryChips categories={categories} value={goal.categoryId} onChange={(id) => { close(); onChange({ ...goal, categoryId: id }); }} />

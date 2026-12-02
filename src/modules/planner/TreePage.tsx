@@ -1,3 +1,4 @@
+import { NotesChip } from './Notes';
 import { CategoryIcon } from '../../app/CategoryIcon';
 import { useState } from 'react';
 import { Timeline } from './Timeline';
@@ -34,7 +35,7 @@ function Node({ node: n, today, onToggle }: { node: TNode; today: string; onTogg
   const chip = n.state ? pill[n.state] : null;
   return (
     <li style={{ '--c': n.color } as React.CSSProperties}>
-      <div className={`cnode lvl-${n.level}${n.state ? ` st-${n.state}` : ''}${n.done ? ' st-done' : ''}`}>
+      <div className={`cnode lvl-${n.level}${n.state ? ` st-${n.state}` : ''}${n.done ? ' st-done' : ''}${n.notes ? ' has-notes' : ''}`}>
         <div className="cnode-row">
           {n.level === 'task' && n.goalId && (
             <button className={n.done ? 'ck on' : 'ck'} aria-label={n.done ? 'Дуусаагүй болгох' : 'Дууссан'} onClick={() => onToggle(n.goalId!, n.id)}>{n.done ? '✓' : ''}</button>
@@ -48,6 +49,7 @@ function Node({ node: n, today, onToggle }: { node: TNode; today: string; onTogg
         {(n.start || n.count) && (
           <div className="cnode-row sub">
             {n.start && n.end && <span className="mono">{fmtDate(n.start, today)}–{fmtDate(n.end, today)}</span>}
+            <NotesChip count={n.notes ?? 0} short />
             {n.count && n.count.total > 0 && <>
               <span className="cnode-bar"><b style={{ width: `${Math.round((n.count.done / n.count.total) * 100)}%` }} /></span>
               <span className="mono">{n.count.done}/{n.count.total}</span>

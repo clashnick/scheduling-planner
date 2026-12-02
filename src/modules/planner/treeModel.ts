@@ -21,6 +21,8 @@ export type TNode = {
   state?: TaskState;
   /** "1/3" style counter of what's inside. */
   count?: { done: number; total: number };
+  /** Notes written on this goal / task itself. */
+  notes?: number;
   /** Set on task nodes so a checkbox can toggle them. */
   goalId?: string;
   children: TNode[];
@@ -33,7 +35,7 @@ export function taskNode(goal: Goal, t: Task, today: string): TNode {
   return {
     id: t.id, level: 'task', label: t.name, href: href.taskScreen(goal.id, t.id), color: tint(goal.color),
     start: t.start, end: t.end, done: t.done, state: taskState(t, today), goalId: goal.id,
-    ...(c.total ? { count: c } : {}),
+    ...(c.total ? { count: c } : {}), ...(t.notes.length ? { notes: t.notes.length } : {}),
     children: sortTasks(t.tasks).map((s) => taskNode(goal, s, today)),
   };
 }
@@ -43,6 +45,7 @@ export function goalNode(goal: Goal, today: string): TNode {
   return {
     id: goal.id, level: 'goal', label: goal.name, href: href.goal(goal.id), color: tint(goal.color),
     start: goal.start, end: goal.deadline, done: isGoalComplete(goal), count: c,
+    ...(goal.notes.length ? { notes: goal.notes.length } : {}),
     children: sortTasks(goal.tasks).map((t) => taskNode(goal, t, today)),
   };
 }

@@ -14,7 +14,7 @@ export function TaskList({ goalId, container, parentStart, color, today, focusTa
   const states = new Set(tasks.map((t) => taskState(t, today)));
   const add = (t: NewTask) => {
     setAdding(false);
-    onTasksChange([...container.tasks, { ...t, id: crypto.randomUUID(), done: false, doneOn: null, createdOn: today, history: [], tasks: [] }]);
+    onTasksChange([...container.tasks, { ...t, id: crypto.randomUUID(), done: false, doneOn: null, createdOn: today, history: [], notes: [], tasks: [] }]);
   };
   return (
     <>
