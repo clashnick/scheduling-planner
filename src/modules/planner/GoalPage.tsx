@@ -106,7 +106,7 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
 
       <TaskList goalId={goal.id} container={goal} parentStart={goal.start} color={`var(--g${goal.color % 6})`} today={today}
         focusTaskId={focusTaskId} title="Ажлууд" emptyText="Ажлуудаа дарааллаар нь нэмнэ үү. Ажил дээр дарвал дотор нь дэд ажил нэмж болно."
-        onTasksChange={(tasks) => onChange({ ...goal, tasks })} />
+        onTasksChange={(tasks) => onChange({ ...goal, tasks })} ai={{ enabled: sharing.signedIn, goal: goal.name }} />
     </>
   );
 }

@@ -146,7 +146,7 @@ export function App() {
     bar = <TopBar back saving={saving} color={`var(--g${(goal?.color ?? 0) % 6})`} actions={goal && switcher(null, (v) => href.goalView(goal.id, v))}
       subtitle={levelOf((taskPath?.length ?? 1) - 1)}
       title={taskPath?.at(-1)?.name ?? 'Ажил'} />;
-    body = goal ? <TaskPage key={route.taskId} goal={goal} taskId={route.taskId} today={today} onChange={saveGoal} /> : <Missing what="Зорилго" />;
+    body = goal ? <TaskPage key={route.taskId} goal={goal} taskId={route.taskId} today={today} onChange={saveGoal} signedIn={!!user} /> : <Missing what="Зорилго" />;
   } else if (route.name === 'calendar') {
     bar = <TopBar title="Төлөвлөгөө" tab="calendar" saving={saving} onMenu={() => setMenuOpen(true)} />;
     body = <CalendarPage data={calendar} today={today}

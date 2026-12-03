@@ -14,7 +14,9 @@ import { days, fmtDate } from './text';
 type Mode = 'idle' | 'more' | 'postpone' | 'edit' | 'budget' | 'confirm-delete' | 'notes';
 
 /** A task's own screen: works like a goal screen, one level down. Any depth. */
-export function TaskPage({ goal, taskId, today, onChange }: { goal: Goal; taskId: string; today: string; onChange: (g: Goal) => void }) {
+export function TaskPage({ goal, taskId, today, onChange, signedIn }: {
+  goal: Goal; taskId: string; today: string; onChange: (g: Goal) => void; signedIn: boolean;
+}) {
   const [mode, setMode] = useState<Mode>('idle');
   const path = findPath(goal.tasks, taskId);
   const task = path?.at(-1);
@@ -94,7 +96,7 @@ export function TaskPage({ goal, taskId, today, onChange }: { goal: Goal; taskId
 
       <TaskList goalId={goal.id} container={self} parentStart={task.start} color={`var(--g${goal.color % 6})`} today={today}
         focusTaskId={null} title="Дэд ажлууд" emptyText="Энэ ажлыг жижиг алхмуудад хуваахын тулд дэд ажил нэмнэ үү."
-        onTasksChange={(tasks) => replace({ ...task, tasks })} />
+        onTasksChange={(tasks) => replace({ ...task, tasks })} ai={{ enabled: signedIn, goal: goal.name, parent: task.name }} />
     </>
   );
 }

@@ -23,6 +23,7 @@ await db.exec(sql('0003_grants.sql'));
 await db.exec(sql('0004_notes.sql'));
 await db.exec(sql('0005_category_notes.sql'));
 await db.exec(sql('0006_friends.sql'));
+await db.exec(sql('0007_ai.sql'));
 
 let pass = 0, fail = 0;
 const out = [];
@@ -200,6 +201,18 @@ record('shared again while friends', (await count(B, `select id from public.goal
 await as(A, `delete from public.friendships where requester_id = $1`, [B]);
 record('either side can remove the friendship', (await count(B, `select 1 from public.friendships`)) === 0);
 record('unfriending stops sharing goals', (await count(B, `select id from public.goals where id = $1`, [goal])) === 0);
+
+// ---------------------------------------------------------------- AI daily limit (0007)
+const take = async (user, lim) => (await as(user, `select * from public.ai_take_quota($1)`, [lim])).rows[0];
+const r1 = await take(B, 3), r2 = await take(B, 3), r3 = await take(B, 3), r4 = await take(B, 3);
+record('AI quota counts up to the limit', r1.allowed && r2.allowed && r3.allowed && r3.used === 3, JSON.stringify([r1, r2, r3]));
+record('AI quota refuses past the limit and does not count it', r4.allowed === false && r4.used === 3, JSON.stringify(r4));
+record("one user's limit does not affect another", (await take(C, 3)).used === 1);
+record('a caller cannot raise the limit past 50', (await take(C, 1000)).max === 50);
+record('usage table is not readable directly', (await count(B, `select 1 from public.ai_usage`)) === 0);
+await expectError('usage table cannot be edited directly', B, `insert into public.ai_usage (user_id, day, count) values ($1, current_date, -100)`, [B]);
+try { await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;`); await db.query(`select * from public.ai_take_quota(5)`); record('logged-out cannot use AI quota', false, 'no error'); }
+catch { record('logged-out cannot use AI quota', true); }
 
 // ---------------------------------------------------------------- account deletion
 await db.exec('reset role');

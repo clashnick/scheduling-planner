@@ -13,7 +13,8 @@
     "test:all": "npm run typecheck && npm test && npm run test:schema",
     "typecheck": "tsc --noEmit",
     "android": "npm run build && npx cap sync android && npx cap open android",
-    "android:sync": "npm run build && npx cap sync android"
+    "android:sync": "npm run build && npx cap sync android",
+    "plan:try": "tsx scripts/try-plan.ts"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.6.3",
@@ -21,6 +22,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "tsx": "^4.23.15",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
