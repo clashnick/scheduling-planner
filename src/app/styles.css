@@ -116,6 +116,30 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--fo
 .tile.warn { background: color-mix(in srgb, var(--y) 16%, var(--surface)); border-color: color-mix(in srgb, var(--y) 45%, transparent); }
 .tile.bad { background: color-mix(in srgb, var(--bad) 10%, var(--surface)); border-color: color-mix(in srgb, var(--bad) 40%, transparent); }
 .tile.bad b, .tile.bad .tile-note { color: var(--bad); }
+/* single-value tiles: label stays top-left, the value and its note sit centred in the space under it */
+.tile:not(.counts) { display: flex; flex-direction: column; }
+.tile:not(.counts) > small { align-self: flex-start; }
+.tile:not(.counts) > b, .tile:not(.counts) > .tile-note { align-self: center; text-align: center; max-width: 100%; }
+.tile:not(.counts) > b { margin-top: auto; }
+.tile:not(.counts) > .tile-bar { align-self: stretch; }
+.tile:not(.counts) > :last-child { margin-bottom: auto; }
+/* one box, several levels: "Зорилго 1/3 · Ажил 2/8 · Дэд ажил 0/5", each with its own thin bar */
+.tile.counts { gap: 6px; container-type: inline-size; }
+.count-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 6px; }
+.count-row small { white-space: nowrap; }
+.count-row b { font-size: 14px; }
+.count-row .tile-bar, .count-row .tile-note { flex-basis: 100%; }
+/* narrow box (3 per row on a phone): every row stacks the same way, label over number, like the other tiles */
+@container (max-width: 110px) {
+  .count-row { display: grid; gap: 1px; justify-content: stretch; }
+  .count-row b { justify-self: center; } /* same rule as the other tiles: label left, number centred */
+  .tile.counts { gap: 8px; }
+}
+.tile.counts > .tile-note { justify-self: center; text-align: center; }
+.count-row .tile-bar { margin: 1px 0 0; height: 3px; }
+.tile.counts.bad { background: color-mix(in srgb, var(--c) 7%, var(--surface-2)); border-color: color-mix(in srgb, var(--c) 12%, transparent); }
+.tile.counts.bad b { color: var(--fg); }
+.count-row .tile-note { color: var(--bad); font-weight: 700; }
 .task-actions { display: flex; border-top: 1px solid var(--line); }
 .task-actions.sub { background: var(--surface-2); }
 .act { appearance: none; flex: 1; border: 0; background: transparent; font: inherit; font-weight: 700; font-size: 13px; color: var(--fg);
@@ -152,7 +176,7 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--fo
 .drawer.open .drawer-panel { transform: none; }
 .drawer-account { display: flex; gap: 12px; align-items: center; padding: 14px 10px 18px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
 .drawer-account b { display: block; font-size: 16px; }
-.drawer-account span { display: block; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.drawer-account-text span { display: block; font-size: 12px; color: var(--muted); line-height: 1.35; }
 .avatar { width: 48px; height: 48px; flex: none; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: color-mix(in srgb, var(--accent) 14%, var(--surface)); color: var(--accent); }
 .drawer-panel h4 { margin: 16px 12px 6px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -300,6 +324,7 @@ p { margin: 0; }
 .btn.text { border-color: transparent; background: transparent; color: var(--muted); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .head-row { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.head-row > .row { margin-left: auto; } /* when the buttons wrap under the title, keep them on the right */
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 18px; display: grid; gap: 14px; max-width: 640px; }
 .field { display: grid; gap: 5px; min-width: 0; }
 .field label { font-size: 13px; font-weight: 600; color: var(--muted); }
@@ -359,6 +384,7 @@ textarea { resize: vertical; min-height: 72px; }
 .goal .count { display: flex; justify-content: space-between; }
 .empty { background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; padding: 32px 22px; color: var(--muted); max-width: 640px; }
 .empty b { color: var(--fg); display: block; margin-bottom: 4px; font-size: 16px; }
+.empty a, .banner a { color: var(--accent); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 .back { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; display: inline-block; margin-bottom: 14px; }
 .gh { display: grid; gap: 12px; margin-bottom: 20px; }
@@ -746,3 +772,71 @@ button.switch:disabled { opacity: 0.5; }
 .ai-dates { font-size: 11.5px; color: var(--muted); white-space: nowrap; padding-top: 2px; }
 .ai-quota { margin: 0; font-size: 12px; color: var(--muted); text-align: right; }
 @media (prefers-reduced-motion: reduce) { .ai-orb, .ai-skeleton i { animation: none; } }
+
+/* ------------------------------------------------------------------ study prompts */
+.note.is-prompt { padding: 10px; border-left-color: var(--ai1); transform: none; }
+.note.is-prompt::before { background: color-mix(in srgb, var(--ai1) 35%, transparent); }
+.prompt-card { display: grid; gap: 8px; }
+.prompt-text {
+  margin: 0; padding: 10px 12px; border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; color: #e9e7ff;
+  background: linear-gradient(160deg, #1d1b33, #13212a); border: 1px solid color-mix(in srgb, var(--ai1) 35%, transparent);
+  max-height: 18em; overflow: auto;
+}
+.prompt-acts { display: flex; justify-content: flex-end; }
+.prompt-acts .btn.primary { border-color: transparent; color: #fff; background: linear-gradient(120deg, var(--ai1), var(--ai2)); }
+.prompt-acts .btn.copied { background: var(--ok); }
+.prompt-card .note-foot { margin-top: 0; }
+.make-prompt { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-weight: 800; color: var(--ai1);
+  border: 1px dashed color-mix(in srgb, var(--ai1) 55%, var(--line)); background: color-mix(in srgb, var(--ai1) 6%, var(--surface)); }
+.ai-side { display: grid; justify-items: end; gap: 4px; }
+.chip.prompt-chip { gap: 3px; padding: 0 7px; font-size: 10.5px; color: var(--ai1); border-color: color-mix(in srgb, var(--ai1) 40%, transparent);
+  background: color-mix(in srgb, var(--ai1) 8%, var(--surface)); }
+
+/* ------------------------------------------------------------------ logo (home link) */
+/* Identical on every screen: no tint override, so it reads as the same brand mark everywhere. */
+.app-logo { display: inline-grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%;
+  text-decoration: none; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.25)); transition: transform 0.12s; }
+.app-logo:hover { transform: rotate(-8deg) scale(1.05); }
+.app-logo:active { transform: scale(0.92); }
+
+/* ------------------------------------------------------------------ AI coach chat */
+.coach { display: flex; flex-direction: column; gap: 10px; min-height: calc(100dvh - 120px); max-width: 760px; margin: 0 auto; }
+.coach-top { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.coach-privacy { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+.coach-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; flex: 1; }
+.bubble { display: flex; gap: 8px; align-items: flex-end; max-width: 100%; }
+.bubble-body { padding: 10px 13px; border-radius: 16px; line-height: 1.5; font-size: 14.5px; min-width: 0; overflow-wrap: anywhere; }
+.bubble-body > p { margin: 0; white-space: pre-wrap; }
+.bubble.ai .bubble-body { background: var(--surface); border: 1px solid var(--line); border-bottom-left-radius: 5px; max-width: 88%; }
+.bubble.me { justify-content: flex-end; }
+.bubble.me .bubble-body { background: linear-gradient(120deg, var(--ai1), var(--ai2)); color: #fff; border-bottom-right-radius: 5px; max-width: 82%; }
+.bubble-avatar { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--ai1), var(--ai2)); }
+.typing { display: inline-flex; gap: 4px; align-items: center; padding: 14px 16px; }
+.typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: typing 1s infinite ease-in-out; }
+.typing i:nth-child(2) { animation-delay: 0.15s; } .typing i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes typing { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .typing i { animation: none; opacity: 0.6; } }
+
+.proposal { margin-top: 10px; display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px;
+  background: color-mix(in srgb, var(--ai1) 7%, var(--surface-2)); border: 1px solid color-mix(in srgb, var(--ai1) 30%, transparent); }
+.proposal small { font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ai1); }
+.proposal b { font-size: 15.5px; }
+.proposal-meta { font-size: 12.5px; color: var(--muted); font-family: var(--font-mono); }
+.proposal-sum { margin: 2px 0 4px; font-size: 13px; color: var(--muted); white-space: pre-wrap; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.proposal .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.btn.ai-go { border-color: transparent; color: #fff; background: linear-gradient(120deg, var(--ai1), var(--ai2)); }
+
+.coach-error { color: var(--bad); font-size: 13px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.coach-suggest { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-btn { font: inherit; font-size: 13px; font-weight: 600; padding: 7px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid color-mix(in srgb, var(--ai1) 40%, var(--line)); background: color-mix(in srgb, var(--ai1) 6%, var(--surface)); color: var(--fg); }
+.coach-input { position: sticky; bottom: 0; display: flex; gap: 8px; align-items: flex-end; padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--bg) 22%); }
+.coach-input textarea { flex: 1; resize: none; min-height: 44px; max-height: 140px; field-sizing: content; font: inherit; font-size: 15px;
+  padding: 11px 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.coach-input .btn { border-radius: 22px; min-height: 44px; }
+.coach-quota { font-size: 11px; color: var(--muted); text-align: center; margin-top: -6px; }
+.coach-new { white-space: nowrap; flex: none; }
+.coach-input .btn.ai-go:disabled { opacity: 0.45; cursor: default; }

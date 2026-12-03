@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { durationDays, goalStats, isGoalComplete, sortTasks, taskState, type Task } from '../../../core/planner';
+import { countBelow, durationDays, goalStats, isGoalComplete, sortTasks, taskState, type Task } from '../../../core/planner';
 import { nameOf } from '../../../core/social';
 import { NoteIcon } from '../../app/icons';
 import { NotesReadOnly } from '../planner/Notes';
-import { DeadlineChip, TaskStatusChip, Tile, goalColor } from '../planner/parts';
+import { CountTile, DeadlineChip, TaskStatusChip, Tile, goalColor } from '../planner/parts';
 import { Timeline } from '../planner/Timeline';
 import { days, fmtDate } from '../planner/text';
 import { Avatar } from './Avatar';
@@ -39,7 +39,7 @@ export function SharedGoalPage({ goalId, social, today }: { goalId: string; soci
         <div className="tiles">
           <Tile label="Хугацаа" value={s.daysLeft >= 0 ? days(s.daysLeft) : days(-s.daysLeft)} note={s.daysLeft >= 0 ? 'үлдсэн' : 'хэтэрсэн'}
             tone={s.daysLeft < 0 ? 'bad' : undefined} />
-          <Tile label="Явц" value={`${s.done}/${s.total}`} percent={s.percent} note={s.total ? `${s.percent}%` : 'ажил алга'} />
+          <CountTile note="ажил алга" rows={[{ label: 'Ажил', done: s.done, total: s.total }, { label: 'Дэд ажил', ...countBelow(goal.tasks) }]} />
           <Tile label="Хоцорсон" value={String(s.late)} note={s.soon ? `${s.soon} дөхсөн` : undefined} tone={s.late ? 'bad' : s.soon ? 'warn' : undefined} />
         </div>
         <NotesReadOnly notes={goal.notes} today={today} />

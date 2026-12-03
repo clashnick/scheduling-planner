@@ -28,8 +28,11 @@ export type ShiftEntry = {
 
 export type TaskHistoryEntry = PostponeEntry | ShiftEntry;
 
-/** A dated note on a goal or task. `at` / `edited` are full timestamps (ISO). */
-export type Note = { id: string; text: string; at: string; edited?: string };
+/**
+ * A dated note on a goal or task. `at` / `edited` are full timestamps (ISO).
+ * kind 'prompt' = a ready-to-use study prompt for ChatGPT / Claude / Gemini (shown with Copy and Share).
+ */
+export type Note = { id: string; text: string; at: string; edited?: string; kind?: 'prompt' };
 
 export type Task = {
   id: string;
@@ -64,7 +67,7 @@ export type GoalExtension = {
 };
 
 /**
- * A user-made type that groups goals: Ажил, Хувийн, Freelance…
+ * A user-made type that groups goals: Мэргэжил, Хувийн, Freelance…
  * It has no dates; it only collects goals. Subtasks follow their goal's type.
  */
 export type Category = {

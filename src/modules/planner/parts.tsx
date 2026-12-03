@@ -42,6 +42,29 @@ export function BudgetBar({ goal, label = 'Төсөв (ажлуудын нийл
 
 export const goalColor = (g: Goal) => ({ '--c': `var(--g${g.color % 6})` }) as React.CSSProperties;
 
+export type CountRow = { label: string; done: number; total: number; alert?: string | undefined };
+
+/**
+ * One box with the counts of every level below a card, e.g. a type: Зорилго · Ажил · Дэд ажил.
+ * Each row: name, done/total and a thin bar. `note` shows when everything is empty.
+ */
+export function CountTile({ rows, note }: { rows: CountRow[]; note?: React.ReactNode | undefined }) {
+  const empty = rows.every((r) => r.total === 0);
+  return (
+    <div className={rows.some((r) => r.alert) ? 'tile counts bad' : 'tile counts'}>
+      {rows.map((r) => (
+        <div className="count-row" key={r.label}>
+          <small>{r.label}</small>
+          <b>{r.total ? `${r.done}/${r.total}` : '—'}</b>
+          {r.total > 0 && <span className="tile-bar"><i style={{ width: `${(r.done / r.total) * 100}%` }} /></span>}
+          {r.alert && <span className="tile-note">{r.alert}</span>}
+        </div>
+      ))}
+      {empty && note && <span className="tile-note">{note}</span>}
+    </div>
+  );
+}
+
 /** Small labelled number box used on every card: label on top, big value, optional note or bar. */
 export function Tile({ label, value, note, percent, tone }: {
   label: string; value: React.ReactNode; note?: React.ReactNode | undefined; percent?: number | undefined; tone?: 'bad' | 'warn' | undefined;

@@ -6,7 +6,7 @@ import {
 import { CategoryChips } from './CategoryForm';
 import { ColorSwatches } from './ColorSwatches';
 import { RangePicker, type RangeValue } from './RangePicker';
-import { days, errorText, fmtDate } from './text';
+import { days, errorText, fmtDate, LEVEL, type Level } from './text';
 
 type Done = () => void;
 
@@ -45,7 +45,7 @@ export function GoalForm({ today, defaultColor, categories, defaultCategoryId, o
 export type NewTask = Pick<Task, 'name' | 'detail' | 'start' | 'end' | 'budget'>;
 
 /** New task (or subtask). Suggests starting the day after the last sibling ends. */
-export function TaskForm({ siblings, parentStart, parentEnd, today, onCreate, onCancel }: { siblings: Task[]; parentStart: string; parentEnd: string; today: string; onCreate: (t: NewTask) => void; onCancel: Done }) {
+export function TaskForm({ level = 'task', siblings, parentStart, parentEnd, today, onCreate, onCancel }: { level?: Level; siblings: Task[]; parentStart: string; parentEnd: string; today: string; onCreate: (t: NewTask) => void; onCancel: Done }) {
   // suggest: day after the last sibling, not before today or the parent's start, never past the parent's end
   const lastEnd = siblings.reduce((m, t) => (t.end > m ? t.end : m), '');
   const floor = parentStart > today ? parentStart : today;
@@ -60,22 +60,22 @@ export function TaskForm({ siblings, parentStart, parentEnd, today, onCreate, on
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const b = parseMoney(budget);
-    if (!name.trim()) return setErr('Ажлын нэрийг бичнэ үү.');
+    if (!name.trim()) return setErr(`${LEVEL[level].of} нэрийг бичнэ үү.`);
     if (!range.start || !range.end) return setErr('Календарь дээрээс эхлэх, дуусах өдрөө сонгоно уу.');
     if (b === null) return setErr(budgetInputError(budget, '100k эсвэл 100000') ?? '');
     onCreate({ name: name.trim(), detail: detail.trim(), start: range.start, end: range.end, budget: b });
   };
   return (
     <form className="panel" onSubmit={submit}>
-      <div className="field"><label htmlFor="task-name">Ажлын нэр</label>
+      <div className="field"><label htmlFor="task-name">{LEVEL[level].of} нэр</label>
         <input id="task-name" type="text" autoFocus maxLength={100} placeholder="Жишээ: Сонсгол дээр ажиллах" value={name} onChange={(e) => setName(e.target.value)} /></div>
       <div className="field"><label htmlFor="task-detail">Дэлгэрэнгүй мэдээлэл</label>
         <textarea id="task-detail" maxLength={1500} placeholder="Юу хийх, ямар үр дүн гарах вэ?" value={detail} onChange={(e) => setDetail(e.target.value)} /></div>
       <div className="field"><label>Хугацаа</label><RangePicker value={range} onChange={setRange} today={today} /></div>
-      <div className="field"><label htmlFor="task-budget">Ажлын төсөв, ₮ <span className="muted">(заавал биш)</span></label>
+      <div className="field"><label htmlFor="task-budget">{LEVEL[level].of} төсөв, ₮ <span className="muted">(заавал биш)</span></label>
         <input id="task-budget" type="text" inputMode="decimal" placeholder="Жишээ: 100k эсвэл 100000" value={budget} onChange={(e) => setBudget(e.target.value)} /></div>
       <div className="err" role="alert">{err}</div>
-      <div className="row"><button className="btn primary" type="submit">Ажил нэмэх</button><button className="btn" type="button" onClick={onCancel}>Болих</button></div>
+      <div className="row"><button className="btn primary" type="submit">{LEVEL[level].one} нэмэх</button><button className="btn" type="button" onClick={onCancel}>Болих</button></div>
     </form>
   );
 }

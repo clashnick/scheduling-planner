@@ -1,7 +1,7 @@
 import { applyPostpone, planPostpone } from './postpone';
 import { editDates } from './extend';
 import { goal, task } from './fixtures';
-import { countTasks, findPath, removeTask, shiftTree, updateTask } from './tree';
+import { countBelow, countTasks, findPath, removeTask, shiftTree, updateTask } from './tree';
 
 const leaf = task({ id: 'a1a', start: '2026-03-02', end: '2026-03-02' });
 const a1 = task({ id: 'a1', start: '2026-03-01', end: '2026-03-03', tasks: [leaf] });
@@ -35,6 +35,9 @@ describe('tree helpers', () => {
   });
   it('counts tasks at every depth', () => {
     expect(countTasks(tree)).toEqual({ total: 6, done: 1 });
+    // below the top level only: a1, a1a, a2, b1 (a and b themselves are not counted)
+    expect(countBelow(tree)).toEqual({ total: 4, done: 1 });
+    expect(countBelow([])).toEqual({ total: 0, done: 0 });
   });
 });
 

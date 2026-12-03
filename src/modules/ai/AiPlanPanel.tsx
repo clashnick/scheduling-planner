@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { allIds, normalizePlan, pickSelected } from '../../../core/ai';
 import { durationDays, type Task } from '../../../core/planner';
 import { SparkIcon } from '../../app/icons';
@@ -9,16 +9,22 @@ type Props = {
   goal: string;
   /** Set on a task screen: the AI plans subtasks of this task. */
   parent?: string | undefined;
+  /** Names from the top task down to `parent` (subtask prompts carry the full path). */
+  parentPath?: string[];
   range: { start: string; end: string };
   today: string;
   existing: string[];
+  /** Prefill the description (e.g. what the coach chat learned). */
+  initialDescription?: string | undefined;
+  /** Start generating right away (hand-over from the coach chat). */
+  autoStart?: boolean | undefined;
   onAdd: (tasks: Task[]) => void;
   onClose: () => void;
 };
 
 /** Describe the goal → AI drafts tasks and subtasks → untick what you don't want → add. */
-export function AiPlanPanel({ goal, parent, range, today, existing, onAdd, onClose }: Props) {
-  const [description, setDescription] = useState('');
+export function AiPlanPanel({ goal, parent, parentPath = [], range, today, existing, initialDescription, autoStart, onAdd, onClose }: Props) {
+  const [description, setDescription] = useState(initialDescription ?? '');
   const [phase, setPhase] = useState<'ask' | 'loading' | 'preview'>('ask');
   const [error, setError] = useState('');
   const [plan, setPlan] = useState<Task[]>([]);
@@ -32,7 +38,10 @@ export function AiPlanPanel({ goal, parent, range, today, existing, onAdd, onClo
     setPhase('loading'); setError('');
     try {
       const r = await requestPlan({ goal, description: description.trim(), start: eff.start, end: eff.end, today, existing, ...(parent ? { parent } : {}) });
-      const tasks = normalizePlan(r.tasks, eff, { newId: () => crypto.randomUUID(), today });
+      const tasks = normalizePlan(r.tasks, eff, {
+        newId: () => crypto.randomUUID(), today,
+        prompts: { goal, context: description.trim(), at: new Date().toISOString(), parentPath },
+      });
       setQuota({ used: r.used, max: r.max });
       if (!tasks.length) { setError('AI хоосон хариу өгсөн. Тайлбараа дэлгэрүүлээд дахин оролдоно уу.'); setPhase('ask'); return; }
       setPlan(tasks); setSelected(new Set(allIds(tasks))); setPhase('preview');
@@ -40,6 +49,13 @@ export function AiPlanPanel({ goal, parent, range, today, existing, onAdd, onClo
       setError(e instanceof Error ? e.message : String(e)); setPhase(plan.length ? 'preview' : 'ask');
     }
   };
+
+  // hand-over from the coach chat: start once, on open
+  const started = useRef(false);
+  useEffect(() => {
+    if (autoStart && !started.current) { started.current = true; void generate(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [autoStart]);
 
   const toggle = (t: Task, on: boolean) => setSelected((prev) => {
     const next = new Set(prev);
@@ -87,7 +103,7 @@ export function AiPlanPanel({ goal, parent, range, today, existing, onAdd, onClo
 
       {phase === 'preview' && (
         <>
-          <p className="subtle">Хэрэггүйг нь сонголтоос хасаад нэмнэ үү. Нэмсний дараа хүссэнээрээ засаж болно.</p>
+          <p className="subtle">Хэрэггүйг нь сонголтоос хасаад нэмнэ үү. Ажил, дэд ажил бүрийн тэмдэглэлд <b>сурах prompt</b> хадгалагдана: ChatGPT, Claude эсвэл Gemini-д хуулж онол, материал, гол санааг нь аваарай.</p>
           <ul className="ai-tree">{plan.map((t) => <PreviewItem key={t.id} task={t} selected={selected} onToggle={toggle} today={today} />)}</ul>
           <div className="ai-actions">
             <button className="btn primary" disabled={!pickedCount} onClick={() => onAdd(picked)}>Нэмэх ({pickedCount})</button>
@@ -111,7 +127,10 @@ function PreviewItem({ task: t, selected, onToggle, today }: { task: Task; selec
           <b>{t.name}</b>
           {t.detail && <small>{t.detail}</small>}
         </span>
-        <span className="mono ai-dates">{fmtDate(t.start, today)}–{fmtDate(t.end, today)}</span>
+        <span className="ai-side">
+          <span className="mono ai-dates">{fmtDate(t.start, today)}–{fmtDate(t.end, today)}</span>
+          {t.notes.some((x) => x.kind === 'prompt') && <span className="chip prompt-chip"><SparkIcon size={12} />prompt</span>}
+        </span>
       </label>
       {t.tasks.length > 0 && on && (
         <ul className="ai-tree nested">{t.tasks.map((c) => <PreviewItem key={c.id} task={c} selected={selected} onToggle={onToggle} today={today} />)}</ul>

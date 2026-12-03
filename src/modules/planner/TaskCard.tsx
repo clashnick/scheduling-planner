@@ -3,9 +3,9 @@ import { budgetRollup, countTasks, diffDays, durationDays, formatMoney, taskStat
 import { href } from '../../app/useHashRoute';
 import { BudgetForm, EditDatesForm, PostponeForm } from './forms';
 import { NotesButton, NotesPanel } from './Notes';
-import { TaskStatusChip, Tile } from './parts';
+import { CountTile, TaskStatusChip, Tile } from './parts';
 import { Timeline } from './Timeline';
-import { days, fmtDate } from './text';
+import { days, fmtDate, LEVEL, type Level } from './text';
 
 type Mode = 'idle' | 'more' | 'postpone' | 'edit' | 'budget' | 'confirm-delete' | 'notes';
 
@@ -13,9 +13,11 @@ type Mode = 'idle' | 'more' | 'postpone' | 'edit' | 'budget' | 'confirm-delete' 
  * One task in a list. `container` is what holds it and its siblings (the goal, or a parent task);
  * every change comes back as that container's new task list.
  */
-export function TaskCard({ goalId, container, task, today, flash, color, parentOverdue, onTasksChange }: {
-  goalId: string; container: Container; task: Task; today: string; flash: boolean; color: string;
+export function TaskCard({ level = 'task', goalId, container, task, today, flash, color, parentOverdue, onTasksChange, promptFor }: {
+  level?: Level; goalId: string; container: Container; task: Task; today: string; flash: boolean; color: string;
   parentOverdue: boolean; onTasksChange: (tasks: Task[]) => void;
+  /** Builds a study prompt for this task (goal + path known by the list). */
+  promptFor?: ((t: Task) => string) | undefined;
 }) {
   const [mode, setMode] = useState<Mode>('idle');
   const st = taskState(task, today);
@@ -46,14 +48,14 @@ export function TaskCard({ goalId, container, task, today, flash, color, parentO
         <TaskStatusChip task={task} today={today} />
         <NotesButton count={task.notes.length} open={mode === 'notes'} onClick={() => setMode(mode === 'notes' ? 'idle' : 'notes')} />
       </div>
-      {mode === 'notes' && <NotesPanel notes={task.notes} today={today} onChange={(notes) => replace({ ...task, notes })} onClose={close} />}
+      {mode === 'notes' && <NotesPanel notes={task.notes} today={today} onChange={(notes) => replace({ ...task, notes })} onClose={close}
+        makePrompt={promptFor ? () => promptFor(task) : undefined} />}
 
       <a className="task-body" href={open}>
         <Timeline start={task.start} end={task.end} today={today} done={task.done} compact />
         <div className="tiles">
           <Tile label="Хугацаа" value={days(durationDays(task.start, task.end))} note={timeNote} tone={st === 'late' ? 'bad' : st === 'soon' ? 'warn' : undefined} />
-          <Tile label="Дэд ажил" value={sub.total ? `${sub.done}/${sub.total}` : '—'} percent={sub.total ? (sub.done / sub.total) * 100 : undefined}
-            note={sub.total ? undefined : 'нэмэх ›'} />
+          <CountTile note="нэмэх ›" rows={[{ label: 'Дэд ажил', ...sub }]} />
           <Tile label="Төсөв" value={task.budget ? `${formatMoney(task.budget)} ₮` : '—'}
             note={money.planned ? `дэд: ${formatMoney(money.planned)} ₮` : undefined} tone={money.over ? 'bad' : undefined} />
         </div>
@@ -97,7 +99,7 @@ export function TaskCard({ goalId, container, task, today, flash, color, parentO
         {mode === 'edit' && <EditDatesForm start={task.start} end={task.end} today={today} endKey="end" onSave={(s, e) => { close(); replace({ ...task, start: s, end: e }); }} onCancel={close} />}
         {mode === 'budget' && <BudgetForm label="Ажлын төсөв" value={task.budget} onSave={(n) => { close(); replace({ ...task, budget: n }); }} onCancel={close} />}
         {mode === 'confirm-delete' && (
-          <div className="confirm"><span>{sub.total ? `${sub.total} дэд ажилтай нь устгах уу?` : 'Энэ ажлыг устгах уу?'}</span>
+          <div className="confirm"><span>{sub.total ? `${sub.total} дэд ажилтай нь устгах уу?` : `Энэ ${LEVEL[level].acc} устгах уу?`}</span>
             <button className="btn danger small" onClick={() => onTasksChange(container.tasks.filter((t) => t.id !== task.id))}>Тийм, устга</button>
             <button className="btn small" onClick={close}>Болих</button></div>
         )}

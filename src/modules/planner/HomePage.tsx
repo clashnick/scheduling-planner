@@ -1,6 +1,7 @@
 import { CategoryIcon } from '../../app/CategoryIcon';
 import { useState } from 'react';
 import type { Category, Goal, Note } from '../../../core/planner';
+import { SparkIcon } from '../../app/icons';
 import { href } from '../../app/useHashRoute';
 import { CategoryTiles, catColor } from './CategoryCard';
 import { CategoryForm, type CategoryDraft } from './CategoryForm';
@@ -18,7 +19,10 @@ export function HomePage({ categories, goals, today, onCreateCategory, onCategor
     <>
       <div className="head-row">
         <h2>Төрлүүд</h2>
-        <button className="btn primary" onClick={() => setAdding((v) => !v)}>+ Төрөл нэмэх</button>
+        <div className="row">
+          <a className="btn ai-btn" href={href.coach}><SparkIcon size={18} />AI туслах</a>
+          <button className="btn primary" onClick={() => setAdding((v) => !v)}>+ Төрөл нэмэх</button>
+        </div>
       </div>
       {adding && <CategoryForm initial={{ name: '', icon: 'laptop', color: nextFreeColor(categories.map((c) => c.color)) }} submitLabel="Төрөл үүсгэх"
         onSave={(c) => { setAdding(false); onCreateCategory(c); }} onCancel={() => setAdding(false)} />}

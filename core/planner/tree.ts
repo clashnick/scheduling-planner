@@ -43,6 +43,14 @@ export function shiftTree(tasks: Task[], delta: number): Task[] {
   );
 }
 
+/** Everything below these tasks (their subtasks at any depth), not the tasks themselves. */
+export function countBelow(tasks: readonly Task[]): { total: number; done: number } {
+  return tasks.reduce((acc, t) => {
+    const c = countTasks(t.tasks);
+    return { total: acc.total + c.total, done: acc.done + c.done };
+  }, { total: 0, done: 0 });
+}
+
 /** Count of all tasks at every depth. */
 export function countTasks(tasks: readonly Task[]): { total: number; done: number } {
   return tasks.reduce(

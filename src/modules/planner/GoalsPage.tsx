@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { budgetRollup, formatMoney, goalStats, isGoalComplete, isGoalOverdue, notesBelow, type Category, type Goal, type Note } from '../../../core/planner';
+import { budgetRollup, countBelow, formatMoney, goalStats, isGoalComplete, isGoalOverdue, notesBelow, type Category, type Goal, type Note } from '../../../core/planner';
 import { href } from '../../app/useHashRoute';
 import { ColorSwatches, nextFreeColor } from './ColorSwatches';
 import { GoalForm, type NewGoal } from './forms';
 import { NotesButton, NotesChip, NotesPanel } from './Notes';
 import { Timeline } from './Timeline';
-import { DeadlineChip, Tile, goalColor } from './parts';
+import { CountTile, DeadlineChip, Tile, goalColor } from './parts';
 import { days, fmtDate } from './text';
 
 /** Goal cards for one type, with "+ Зорилго нэмэх". */
@@ -60,7 +60,7 @@ export function GoalsPage({ goals, allGoals, categoryId, categories, today, onCr
                   </div>
                   <Timeline start={g.start} end={g.deadline} today={today} done={isGoalComplete(g)} compact />
                   <div className="tiles">
-                    <Tile label="Явц" value={`${s.done}/${s.total}`} percent={s.percent} note={s.total ? `${s.percent}%` : 'ажил алга'} />
+                    <CountTile note="ажил алга" rows={[{ label: 'Ажил', done: s.done, total: s.total }, { label: 'Дэд ажил', ...countBelow(g.tasks) }]} />
                     <Tile label="Хоцорсон" value={String(s.late)} note={s.soon ? `${s.soon} дөхсөн` : undefined}
                       tone={s.late ? 'bad' : s.soon ? 'warn' : undefined} />
                     <Tile label="Төсөв" value={`${formatMoney(m.planned)} ₮`} percent={m.cap ? m.percent : undefined}

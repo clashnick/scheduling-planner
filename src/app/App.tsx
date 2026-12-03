@@ -9,6 +9,9 @@ import { AuthPage } from '../modules/account/AuthPage';
 import { SyncBanner } from '../modules/account/SyncBanner';
 import { FriendsPage } from '../modules/social/FriendsPage';
 import { SharedGoalPage } from '../modules/social/SharedGoalPage';
+import { CoachPage } from '../modules/ai/CoachPage';
+import { setAutoPlan } from '../modules/ai/aiPlan';
+import type { GoalProposal } from '../../core/ai';
 import { useSocial } from '../modules/social/useSocial';
 import { CalendarPage } from '../modules/calendar/CalendarPage';
 import { plannerCalendarData } from '../modules/planner/calendarProvider';
@@ -65,6 +68,15 @@ export function App() {
     update((gs) => [...gs, { id, ...g, tasks: [], extensions: [], notes: [] }]);
     window.location.hash = href.goal(id);
   };
+  // from the coach chat: make the goal, keep what the chat learned as a note, and open it with the AI planner running
+  const createFromCoach = (p: GoalProposal) => {
+    const id = crypto.randomUUID();
+    const notes = p.summary ? [{ id: crypto.randomUUID(), text: `AI туслахтай ярилцсанаас:\n${p.summary}`, at: new Date().toISOString() }] : [];
+    update((gs) => [...gs, { id, name: p.name, categoryId: p.categoryId, start: p.start, deadline: p.deadline, budget: 0, color: gs.length % 6, tasks: [], extensions: [], notes }]);
+    setAutoPlan(id, p.summary || p.name);
+    window.location.hash = href.goal(id);
+    return id;
+  };
   const toggleTask = (goalId: string, taskId: string) =>
     updateGoal(goalId, (g) => ({ ...g, tasks: updateTask(g.tasks, taskId, (t) => ({ ...t, done: !t.done, doneOn: t.done ? null : today })) }));
   const recolorGoal = (id: string, color: number) => updateGoal(id, (g) => ({ ...g, color }));
@@ -108,7 +120,7 @@ export function App() {
   let bar: React.ReactNode;
   let body: React.ReactNode;
   if (goals === null) {
-    bar = <TopBar title="Зорилгын төлөвлөгөө" />;
+    bar = <TopBar title="Prismatic" />;
     body = <div className="empty"><b>Ачаалж байна…</b></div>;
   } else if (route.name === 'home') {
     bar = <TopBar title="Төлөвлөгөө" tab="goals" saving={saving} onMenu={() => setMenuOpen(true)} actions={switcher(route.view, href.homeView)} />;
@@ -152,6 +164,9 @@ export function App() {
     body = <CalendarPage data={calendar} today={today}
       groups={all.map((g) => ({ id: g.id, name: g.name, color: `var(--g${g.color % 6})`, typeId: g.categoryId }))}
       types={categories.map((c) => ({ id: c.id, name: c.name, color: `var(--g${c.color % 6})`, icon: <CategoryIcon name={c.icon} size={15} /> }))} />;
+  } else if (route.name === 'coach') {
+    bar = <TopBar onMenu={() => setMenuOpen(true)} title="AI туслах" />;
+    body = <CoachPage goals={all} categories={categories} today={today} signedIn={!!user} onCreateGoal={createFromCoach} />;
   } else if (route.name === 'friends') {
     bar = <TopBar onMenu={() => setMenuOpen(true)} title="Найзууд" />;
     body = <FriendsPage social={social} tab={route.tab} today={today} signedIn={!!user} />;
@@ -174,7 +189,7 @@ export function App() {
       <SyncBanner status={status} onRetry={() => void sync?.syncNow()} />
       <main className="wrap">{crumbs.length > 0 && <Breadcrumbs items={crumbs} />}{body}</main>
       <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} theme={theme} onToggleTheme={toggleTheme}
-        current={route.name === 'home' ? 'home' : route.name === 'calendar' ? 'calendar' : route.name === 'friends' ? 'friends' : 'other'}
+        current={route.name === 'home' ? 'home' : route.name === 'calendar' ? 'calendar' : route.name === 'coach' ? 'coach' : route.name === 'friends' ? 'friends' : 'other'}
         friendsBadge={social.badge}
         email={user === undefined ? undefined : user?.email ?? null} status={status}
         onSyncNow={() => void sync?.syncNow()} onSignOut={() => void doSignOut()} />

@@ -5,11 +5,12 @@ import {
 } from '../../../core/planner';
 import { href } from '../../app/useHashRoute';
 import { BudgetForm, EditDatesForm, PostponeForm } from './forms';
-import { TaskStatusChip, Tile, goalColor } from './parts';
+import { CountTile, TaskStatusChip, Tile, goalColor } from './parts';
 import { TaskList } from './TaskList';
 import { NotesButton, NotesPanel } from './Notes';
+import { promptForTask } from '../../../core/ai';
 import { Timeline } from './Timeline';
-import { days, fmtDate } from './text';
+import { days, fmtDate, LEVEL } from './text';
 
 type Mode = 'idle' | 'more' | 'postpone' | 'edit' | 'budget' | 'confirm-delete' | 'notes';
 
@@ -23,6 +24,7 @@ export function TaskPage({ goal, taskId, today, onChange, signedIn }: {
   if (!path || !task) return <div className="empty"><b>Ажил олдсонгүй</b>Устгагдсан эсвэл холбоос буруу байна.</div>;
 
   const parent = path.length > 1 ? path[path.length - 2]! : null;
+  const lvl = LEVEL[parent ? 'subtask' : 'task'];
   // what holds this task and its siblings: the goal, or the parent task
   const siblings: Container = parent ? { tasks: parent.tasks, deadline: parent.end, budget: parent.budget } : goal;
   const self: Container = { tasks: task.tasks, deadline: task.end, budget: task.budget };
@@ -50,13 +52,14 @@ export function TaskPage({ goal, taskId, today, onChange, signedIn }: {
           </div>
           <NotesButton count={task.notes.length} open={mode === 'notes'} onClick={() => setMode(mode === 'notes' ? 'idle' : 'notes')} />
         </div>
-        {mode === 'notes' && <NotesPanel notes={task.notes} today={today} onChange={(notes) => replace({ ...task, notes })} onClose={close} />}
+        {mode === 'notes' && <NotesPanel notes={task.notes} today={today} onChange={(notes) => replace({ ...task, notes })} onClose={close}
+          makePrompt={() => promptForTask(goal.name, path)} />}
         <Timeline start={task.start} end={task.end} today={today} done={task.done} />
         <div className="tiles">
           <Tile label="Хугацаа" value={days(durationDays(task.start, task.end))}
             note={task.done ? 'дууссан' : st === 'late' ? `${days(-left)} хоцорсон` : st === 'wait' ? 'эхлээгүй' : `${days(left)} үлдсэн`}
             tone={st === 'late' ? 'bad' : st === 'soon' ? 'warn' : undefined} />
-          <Tile label="Дэд ажил" value={sub.total ? `${s.done}/${s.total}` : '—'} percent={sub.total ? s.percent : undefined} note={sub.total ? `${s.percent}%` : 'доор нэмнэ'} />
+          <CountTile note="доор нэмнэ" rows={[{ label: 'Дэд ажил', ...sub }]} />
           <Tile label="Төсөв" value={task.budget ? `${formatMoney(task.budget)} ₮` : '—'}
             note={money.planned ? `дэд: ${formatMoney(money.planned)} ₮` : undefined} tone={money.over ? 'bad' : undefined} />
         </div>
@@ -87,7 +90,7 @@ export function TaskPage({ goal, taskId, today, onChange, signedIn }: {
           {mode === 'edit' && <EditDatesForm start={task.start} end={task.end} today={today} endKey="end" onSave={(st2, en) => { close(); replace({ ...task, start: st2, end: en }); }} onCancel={close} />}
           {mode === 'budget' && <BudgetForm label="Ажлын төсөв" value={task.budget} onSave={(n) => { close(); replace({ ...task, budget: n }); }} onCancel={close} />}
           {mode === 'confirm-delete' && (
-            <div className="confirm"><span>{sub.total ? `${sub.total} дэд ажилтай нь устгах уу?` : 'Энэ ажлыг устгах уу?'}</span>
+            <div className="confirm"><span>{sub.total ? `${sub.total} дэд ажилтай нь устгах уу?` : `Энэ ${lvl.acc} устгах уу?`}</span>
               <button className="btn danger small" onClick={() => { onChange({ ...goal, tasks: removeTask(goal.tasks, task.id) }); window.location.replace(parentHref); }}>Тийм, устга</button>
               <button className="btn small" onClick={close}>Болих</button></div>
           )}
@@ -95,8 +98,8 @@ export function TaskPage({ goal, taskId, today, onChange, signedIn }: {
       </div>
 
       <TaskList goalId={goal.id} container={self} parentStart={task.start} color={`var(--g${goal.color % 6})`} today={today}
-        focusTaskId={null} title="Дэд ажлууд" emptyText="Энэ ажлыг жижиг алхмуудад хуваахын тулд дэд ажил нэмнэ үү."
-        onTasksChange={(tasks) => replace({ ...task, tasks })} ai={{ enabled: signedIn, goal: goal.name, parent: task.name }} />
+        focusTaskId={null} level="subtask" emptyText={`Энэ ${lvl.acc} жижиг алхмуудад хуваахын тулд дэд ажил нэмнэ үү.`}
+        onTasksChange={(tasks) => replace({ ...task, tasks })} ai={{ enabled: signedIn, goal: goal.name, parent: task.name, parentPath: path.map((x) => x.name), parentPathTasks: path }} />
     </>
   );
 }

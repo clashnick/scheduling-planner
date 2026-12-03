@@ -10,6 +10,7 @@ export type Route =
   | { name: 'goal'; goalId: string; view: View; focusTaskId: string | null }
   | { name: 'task'; goalId: string; taskId: string }
   | { name: 'calendar' }
+  | { name: 'coach' }
   | { name: 'alarm-test' }
   | { name: 'auth' }
   | { name: 'friends'; tab: FriendsTab }
@@ -24,6 +25,7 @@ const dec = decodeURIComponent;
 export function parseRoute(hash: string): Route {
   const h = hash.replace(/^#/, '');
   if (h === 'calendar') return { name: 'calendar' };
+  if (h === 'coach') return { name: 'coach' };
   if (h === 'alarm-test') return { name: 'alarm-test' };
   if (h === 'auth') return { name: 'auth' };
   let f = /^friends(?:\/(shared|feed))?$/.exec(h);
@@ -50,6 +52,8 @@ export const href = {
   home: '#home',
   homeView: (v: View) => withView('#home', v),
   calendar: '#calendar',
+  /** AI coach chat. */
+  coach: '#coach',
   alarmTest: '#alarm-test',
   auth: '#auth',
   friends: (tab: FriendsTab = 'people') => (tab === 'people' ? '#friends' : `#friends/${tab}`),

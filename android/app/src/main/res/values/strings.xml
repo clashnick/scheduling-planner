@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Зорилгын төлөвлөгөө</string>
-    <string name="title_activity_main">Зорилгын төлөвлөгөө</string>
+    <string name="app_name">Prismatic</string>
+    <string name="title_activity_main">Prismatic</string>
     <string name="package_name">mn.manduul.planner</string>
     <string name="custom_url_scheme">mn.manduul.planner</string>
 </resources>

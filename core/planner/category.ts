@@ -1,5 +1,5 @@
 import { budgetRollup } from './budget';
-import { countTasks } from './tree';
+import { countBelow } from './tree';
 import type { Category, Goal, ISODate } from './types';
 import { isGoalComplete, isGoalOverdue, taskState } from './urgency';
 
@@ -18,7 +18,7 @@ export function normalizeIcon(icon: string): string {
 
 /** The two types every new install starts with. Old goals with kind 'work'/'personal' map onto these ids. */
 export const DEFAULT_CATEGORIES: Category[] = [
-  { id: 'work', name: 'Ажил', icon: 'briefcase', color: 3, notes: [] },
+  { id: 'work', name: 'Мэргэжил', icon: 'briefcase', color: 3, notes: [] },
   { id: 'personal', name: 'Хувийн', icon: 'home', color: 0, notes: [] },
 ];
 
@@ -39,10 +39,7 @@ export type CategoryStats = {
 /** Roll-up for a type card. No dates: a type is just a group of goals. */
 export function categoryStats(goals: readonly Goal[], today: ISODate): CategoryStats {
   const tasks = goals.flatMap((g) => g.tasks);
-  const sub = tasks.reduce((acc, t) => {
-    const c = countTasks(t.tasks);
-    return { done: acc.done + c.done, total: acc.total + c.total };
-  }, { done: 0, total: 0 });
+  const sub = countBelow(tasks);
   const planned = goals.reduce((s, g) => s + budgetRollup(g).planned, 0);
   const cap = goals.reduce((s, g) => s + g.budget, 0);
   return {

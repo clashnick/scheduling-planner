@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { budgetRollup, formatMoney, goalStats, isGoalComplete, type Category, type Goal } from '../../../core/planner';
+import { budgetRollup, countBelow, formatMoney, goalStats, isGoalComplete, type Category, type Goal } from '../../../core/planner';
 import { CategoryChips } from './CategoryForm';
 import { BudgetForm, EditDatesForm, ExtendForm } from './forms';
-import { DeadlineChip, Tile, goalColor } from './parts';
+import { CountTile, DeadlineChip, Tile, goalColor } from './parts';
 import { TaskList } from './TaskList';
 import { NotesButton, NotesPanel } from './Notes';
 import { Timeline } from './Timeline';
@@ -54,7 +54,7 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
         <div className="tiles">
           <Tile label="Хугацаа" value={s.daysLeft >= 0 ? days(s.daysLeft) : `${days(-s.daysLeft)}`}
             note={s.daysLeft >= 0 ? 'үлдсэн' : 'хэтэрсэн'} tone={s.daysLeft < 0 && !isGoalComplete(goal) ? 'bad' : s.daysLeft <= 7 ? 'warn' : undefined} />
-          <Tile label="Явц" value={`${s.done}/${s.total}`} percent={s.percent} note={`${s.percent}%`} />
+          <CountTile note="ажил алга" rows={[{ label: 'Ажил', done: s.done, total: s.total }, { label: 'Дэд ажил', ...countBelow(goal.tasks) }]} />
           <Tile label="Төсөв" value={`${formatMoney(money.planned)} ₮`}
             percent={money.cap ? money.percent : undefined}
             note={money.over ? `${formatMoney(money.overBy)} ₮ хэтэрсэн` : money.cap ? `/ ${formatMoney(money.cap)} ₮` : 'нийт тавиагүй'}
@@ -105,7 +105,7 @@ export function GoalPage({ goal, categories, today, focusTaskId, onChange, onDel
       )}
 
       <TaskList goalId={goal.id} container={goal} parentStart={goal.start} color={`var(--g${goal.color % 6})`} today={today}
-        focusTaskId={focusTaskId} title="Ажлууд" emptyText="Ажлуудаа дарааллаар нь нэмнэ үү. Ажил дээр дарвал дотор нь дэд ажил нэмж болно."
+        focusTaskId={focusTaskId} level="task" emptyText="Ажлуудаа дарааллаар нь нэмнэ үү. Ажил дээр дарвал дотор нь дэд ажил нэмж болно."
         onTasksChange={(tasks) => onChange({ ...goal, tasks })} ai={{ enabled: sharing.signedIn, goal: goal.name }} />
     </>
   );

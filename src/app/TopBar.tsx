@@ -20,6 +20,28 @@ type Props = {
   onMenu?: (() => void) | undefined;
 };
 
+/**
+ * Prismatic in-app logo: a spectrum badge (the six goal colours) with a white prism.
+ * The launcher icon is the dark version (android/app/src/main/res, public/favicon.svg).
+ */
+export const LogoMark = ({ size = 34 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
+    <defs>
+      <linearGradient id="prismatic-spec" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stopColor="#43c9bf" /><stop offset=".2" stopColor="#6aa9f0" /><stop offset=".4" stopColor="#8f94f2" />
+        <stop offset=".6" stopColor="#ff7a96" /><stop offset=".8" stopColor="#d2a06a" /><stop offset="1" stopColor="#a6cf5a" />
+      </linearGradient>
+    </defs>
+    <circle cx="20" cy="20" r="19" fill="url(#prismatic-spec)" stroke="#fff" strokeWidth="2" />
+    <path d="M20 10L29.5 26.5H10.5Z" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinejoin="round" />
+    <path d="M14 21.5L26 21.5" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.9" />
+  </svg>
+);
+
+const Logo = () => (
+  <a className="app-logo" href={href.home} aria-label="Prismatic — нүүр хуудас" title="Prismatic"><LogoMark /></a>
+);
+
 const BackIcon = () => (
   <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
 );
@@ -29,6 +51,7 @@ export function TopBar({ title, back, tab, saving = 'ok', color, subtitle, actio
   return (
     <header className={color ? 'appbar tinted' : 'appbar'} style={color ? ({ '--c': color } as React.CSSProperties) : undefined}>
       <div className="appbar-row">
+        <Logo />
         {back && <button className="icon-btn" aria-label="Буцах" onClick={goBack}><BackIcon /></button>}
         {onMenu && <button className="icon-btn" aria-label="Цэс нээх" onClick={onMenu}><MenuIcon /></button>}
         <div className="appbar-title">
