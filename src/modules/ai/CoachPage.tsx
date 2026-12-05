@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
-import { normalizeCoach, plannerContext, trimHistory, type GoalProposal } from '../../../core/ai';
+import { describeChange, normalizeCoach, plannerContext, trimHistory, type ChangeResult, type CoachChange, type GoalProposal } from '../../../core/ai';
 import type { Category, Goal } from '../../../core/planner';
 import { SparkIcon } from '../../app/icons';
 import { href } from '../../app/useHashRoute';
@@ -14,13 +14,17 @@ type Msg = {
   /** A goal the coach proposed in this message, and the id once the user created it. */
   proposal?: GoalProposal;
   createdGoalId?: string;
+  /** Changes to existing plans the coach proposed; `applied` once confirmed, `dismissed` if cancelled. */
+  changes?: CoachChange[];
+  applied?: { ok: boolean; text: string }[];
+  dismissed?: boolean;
 };
 
 const GREETING: Msg = {
   id: 'hello', role: 'assistant',
-  text: 'Сайн уу! Би таны AI туслах. Шинэ зорилго төлөвлөхөд тусалж, одоогийн төлөвлөгөөний тань талаар асуултад хариулна. Юу хийх гэж байна вэ?',
+  text: 'Сайн уу! Би таны AI туслах. Шинэ зорилго төлөвлөж, одоогийн төлөвлөгөөний тань талаар хариулж, ажлыг дууссан болгох, хойшлуулах, нэмэхэд тусална. Юу хийх гэж байна вэ?',
 };
-const SUGGESTIONS = ['Шинэ зорилго төлөвлөмөөр байна', 'Энэ долоо хоногт юу хийх ёстой вэ?', 'Юу хоцорч байна?'];
+const SUGGESTIONS = ['Шинэ зорилго төлөвлөмөөр байна', 'Энэ долоо хоногт юу хийх ёстой вэ?', 'Юу хоцорч байна?', 'Өнөөдөр хийснээ дууссан болгомоор байна'];
 
 // The chat is kept on this device only (not synced): it may hold things the user would not save as notes.
 const KEY = 'coach.chat.v1';
@@ -38,10 +42,12 @@ function save(msgs: Msg[]) {
  * AI coach chat. Asks what you want to do, answers about your plans, and proposes a new goal.
  * Nothing is created until you tap the card's button; then the goal opens with the AI planner running.
  */
-export function CoachPage({ goals, categories, today, signedIn, onCreateGoal }: {
+export function CoachPage({ goals, categories, today, signedIn, onCreateGoal, onApplyChanges }: {
   goals: Goal[]; categories: Category[]; today: string; signedIn: boolean;
   /** Create the proposed goal, hand the summary to its AI planner, and open it. Returns the new goal's id. */
   onCreateGoal: (p: GoalProposal) => string;
+  /** Apply confirmed changes to existing plans; returns what happened to each. */
+  onApplyChanges: (changes: CoachChange[]) => ChangeResult[];
 }) {
   const [msgs, setMsgs] = useState<Msg[]>(load);
   const [input, setInput] = useState('');
@@ -57,15 +63,17 @@ export function CoachPage({ goals, categories, today, signedIn, onCreateGoal }: 
   const ask = async (history: Msg[]) => {
     setBusy(true); setError('');
     try {
+      const ctx = plannerContext(goals, categories, today);
       const r = await requestCoach({
         messages: trimHistory(history.map((m) => ({ role: m.role, text: m.text }))),
-        context: plannerContext(goals, categories, today),
+        context: ctx.text,
         today,
         categories: categories.map((c) => ({ id: c.id, name: c.name })),
       });
-      const turn = normalizeCoach(r, { today, categoryIds: categories.map((c) => c.id) });
+      const turn = normalizeCoach(r, { today, categoryIds: categories.map((c) => c.id), refs: ctx.refs });
       setQuota({ used: r.used, max: r.max });
-      setMsgs((prev) => [...prev, { id: crypto.randomUUID(), role: 'assistant', text: turn.reply, ...(turn.proposal ? { proposal: turn.proposal } : {}) }]);
+      setMsgs((prev) => [...prev, { id: crypto.randomUUID(), role: 'assistant', text: turn.reply,
+        ...(turn.proposal ? { proposal: turn.proposal } : {}), ...(turn.changes.length ? { changes: turn.changes } : {}) }]);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -91,6 +99,12 @@ export function CoachPage({ goals, categories, today, signedIn, onCreateGoal }: 
     setMsgs((prev) => prev.map((x) => (x.id === m.id ? { ...x, createdGoalId: id } : x)));
   };
   const change = () => { setInput('Өөрчлөх зүйл: '); inputRef.current?.focus(); };
+  const confirm = (m: Msg) => {
+    if (!m.changes) return;
+    const results = onApplyChanges(m.changes).map((r) => ({ ok: r.ok, text: r.text }));
+    setMsgs((prev) => prev.map((x) => (x.id === m.id ? { ...x, applied: results } : x)));
+  };
+  const dismiss = (m: Msg) => setMsgs((prev) => prev.map((x) => (x.id === m.id ? { ...x, dismissed: true } : x)));
   const typeName = (id: string) => categories.find((c) => c.id === id)?.name ?? '—';
 
   if (!signedIn) {
@@ -126,6 +140,24 @@ export function CoachPage({ goals, categories, today, signedIn, onCreateGoal }: 
                       <button className="btn small" onClick={change}>Өөрчлөх</button>
                     </div>
                   )}
+                </div>
+              )}
+              {m.changes && (
+                <div className="proposal changes">
+                  <small>Өөрчлөлт</small>
+                  {m.applied ? (
+                    <ul className="change-list">{m.applied.map((r, i) => <li key={i} className={r.ok ? 'ok' : 'fail'}>{r.ok ? '✓' : '✗'} {r.text}</li>)}</ul>
+                  ) : (
+                    <ul className="change-list">{m.changes.map((c, i) => <li key={i}>{describeChange(goals, c)}</li>)}</ul>
+                  )}
+                  {m.applied ? <span className="proposal-meta">Хийгдсэн</span>
+                    : m.dismissed ? <span className="proposal-meta">Цуцалсан</span>
+                    : (
+                      <div className="row">
+                        <button className="btn small primary ai-go" onClick={() => confirm(m)}>Батлах</button>
+                        <button className="btn small" onClick={() => dismiss(m)}>Болих</button>
+                      </div>
+                    )}
                 </div>
               )}
             </div>

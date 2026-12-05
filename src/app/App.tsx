@@ -11,7 +11,7 @@ import { FriendsPage } from '../modules/social/FriendsPage';
 import { SharedGoalPage } from '../modules/social/SharedGoalPage';
 import { CoachPage } from '../modules/ai/CoachPage';
 import { setAutoPlan } from '../modules/ai/aiPlan';
-import type { GoalProposal } from '../../core/ai';
+import { applyChanges, type CoachChange, type GoalProposal } from '../../core/ai';
 import { useSocial } from '../modules/social/useSocial';
 import { CalendarPage } from '../modules/calendar/CalendarPage';
 import { plannerCalendarData } from '../modules/planner/calendarProvider';
@@ -76,6 +76,12 @@ export function App() {
     setAutoPlan(id, p.summary || p.name);
     window.location.hash = href.goal(id);
     return id;
+  };
+  // from the coach chat, after the user confirmed: finish / reopen / postpone / add tasks
+  const applyCoachChanges = (changes: CoachChange[]) => {
+    const r = applyChanges(all, changes, today, () => crypto.randomUUID());
+    if (r.results.some((x) => x.ok)) update(() => r.goals);
+    return r.results;
   };
   const toggleTask = (goalId: string, taskId: string) =>
     updateGoal(goalId, (g) => ({ ...g, tasks: updateTask(g.tasks, taskId, (t) => ({ ...t, done: !t.done, doneOn: t.done ? null : today })) }));
@@ -166,7 +172,7 @@ export function App() {
       types={categories.map((c) => ({ id: c.id, name: c.name, color: `var(--g${c.color % 6})`, icon: <CategoryIcon name={c.icon} size={15} /> }))} />;
   } else if (route.name === 'coach') {
     bar = <TopBar onMenu={() => setMenuOpen(true)} title="AI туслах" />;
-    body = <CoachPage goals={all} categories={categories} today={today} signedIn={!!user} onCreateGoal={createFromCoach} />;
+    body = <CoachPage goals={all} categories={categories} today={today} signedIn={!!user} onCreateGoal={createFromCoach} onApplyChanges={applyCoachChanges} />;
   } else if (route.name === 'friends') {
     bar = <TopBar onMenu={() => setMenuOpen(true)} title="Найзууд" />;
     body = <FriendsPage social={social} tab={route.tab} today={today} signedIn={!!user} />;

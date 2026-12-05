@@ -208,8 +208,7 @@ body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--fo
 .kind-badge.solid { background: color-mix(in srgb, var(--c) 16%, var(--surface)); color: color-mix(in srgb, var(--c) 80%, var(--fg)); margin: 0; }
 .seg button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 /* types */
-.tiles.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 520px) { .tiles.four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tiles.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } /* type card: counts + budget, at every width */
 .goal.cat { text-decoration: none; color: inherit; }
 .goal.cat .goal-head { padding: 12px 16px; }
 .goal.cat .goal-head h3 { flex: 1; }
@@ -840,3 +839,6 @@ button.switch:disabled { opacity: 0.5; }
 .coach-quota { font-size: 11px; color: var(--muted); text-align: center; margin-top: -6px; }
 .coach-new { white-space: nowrap; flex: none; }
 .coach-input .btn.ai-go:disabled { opacity: 0.45; cursor: default; }
+.change-list { margin: 2px 0 4px; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; }
+.change-list li.ok { color: var(--ok); list-style: none; margin-left: -18px; }
+.change-list li.fail { color: var(--bad); list-style: none; margin-left: -18px; }

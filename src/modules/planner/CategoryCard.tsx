@@ -5,7 +5,7 @@ import { CountTile, Tile } from './parts';
 export function CategoryTiles({ goals, today }: { goals: Goal[]; today: string }) {
   const s = categoryStats(goals, today);
   return (
-    <div className="tiles four">
+    <div className="tiles two">
       <CountTile note="зорилго алга" rows={[
         { ...s.goals, label: 'Зорилго', alert: s.overdueGoals ? `${s.overdueGoals} хэтэрсэн` : undefined },
         { ...s.tasks, label: 'Ажил', alert: s.lateTasks ? `${s.lateTasks} хоцорсон` : undefined },

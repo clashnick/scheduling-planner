@@ -6,7 +6,7 @@ const opts = { today, categoryIds: ['work', 'personal'] };
 
 describe('normalizeCoach', () => {
   it('passes a plain answer through, with no proposal', () => {
-    expect(normalizeCoach({ reply: 'Сайн уу!', action: 'none' }, opts)).toEqual({ reply: 'Сайн уу!', proposal: null });
+    expect(normalizeCoach({ reply: 'Сайн уу!', action: 'none' }, opts)).toEqual({ reply: 'Сайн уу!', proposal: null, changes: [] });
   });
   it('never returns an empty reply', () => {
     expect(normalizeCoach(null, opts).reply).toMatch(/ойлгосонгүй/);
@@ -49,7 +49,7 @@ describe('trimHistory', () => {
 
 describe('plannerContext', () => {
   const cats = [{ id: 'work', name: 'Мэргэжил', icon: 'briefcase', color: 0, notes: [] }];
-  it('lists goals, open tasks with their state, and skips finished tasks', () => {
+  it('lists goals and tasks with handles and their state', () => {
     const g = goal({
       name: 'React сурах', categoryId: 'work', start: '2026-12-01', deadline: '2027-01-31',
       tasks: [
@@ -57,18 +57,24 @@ describe('plannerContext', () => {
         task({ id: 'b', name: 'Router', start: '2026-12-01', end: '2026-12-02', done: true }),
       ],
     });
-    const text = plannerContext([g], cats, today);
+    const { text, refs } = plannerContext([g], cats, today);
+    expect(refs.G1).toEqual({ goalId: 'g1' });
+    expect(refs.T1).toEqual({ goalId: 'g1', taskId: 'a' });
+    expect(refs.T2).toEqual({ goalId: 'g1', taskId: 'a1' });
     expect(text).toContain('Төрөл "Мэргэжил" (id: work)');
     expect(text).toContain('Зорилго "React сурах"');
     expect(text).toContain('ажил 1/2, дэд ажил 0/1');
-    expect(text).toMatch(/Ажил "Hooks".*ХОЦОРСОН/);
-    expect(text).toContain('Дэд ажил "useState"');
-    expect(text).not.toContain('Router');
+    expect(text).toMatch(/\[T1\] Ажил "Hooks".*ХОЦОРСОН/);
+    expect(text).toContain('[T2] Дэд ажил "useState"');
+    expect(text).toMatch(/\[T3\] Ажил "Router".*дууссан/);
   });
   it('says so when there is nothing, and stays within the size limit', () => {
-    expect(plannerContext([], [], today)).toBe('Одоогоор зорилго алга.');
+    expect(plannerContext([], [], today)).toEqual({ text: 'Одоогоор зорилго алга.', refs: {} });
     const many = Array.from({ length: 400 }, (_, i) => goal({ id: `g${i}`, name: `Зорилго ${i}`, categoryId: 'work', tasks: [task({ id: `t${i}`, name: 'Урт нэртэй ажил', start: today, end: today })] }));
-    expect(plannerContext(many, cats, today).length).toBeLessThan(COACH_LIMITS.contextChars + 50);
+    const big = plannerContext(many, cats, today);
+    expect(big.text.length).toBeLessThan(COACH_LIMITS.contextChars + 50);
+    // handles cut off from the text are not usable either
+    expect(Object.keys(big.refs).every((h) => big.text.includes(`[${h}]`))).toBe(true);
   });
 });
 

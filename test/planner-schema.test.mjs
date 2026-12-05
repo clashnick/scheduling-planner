@@ -24,6 +24,7 @@ await db.exec(sql('0004_notes.sql'));
 await db.exec(sql('0005_category_notes.sql'));
 await db.exec(sql('0006_friends.sql'));
 await db.exec(sql('0007_ai.sql'));
+await db.exec(sql('0008_ai_chat.sql'));
 
 let pass = 0, fail = 0;
 const out = [];
@@ -213,6 +214,16 @@ record('usage table is not readable directly', (await count(B, `select 1 from pu
 await expectError('usage table cannot be edited directly', B, `insert into public.ai_usage (user_id, day, count) values ($1, current_date, -100)`, [B]);
 try { await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); set role anon;`); await db.query(`select * from public.ai_take_quota(5)`); record('logged-out cannot use AI quota', false, 'no error'); }
 catch { record('logged-out cannot use AI quota', true); }
+
+// ---------------------------------------------------------------- AI chat limit (0008)
+const chat = async (user, lim) => (await as(user, `select * from public.ai_take_chat_quota($1)`, [lim])).rows[0];
+const c1 = await chat(B, 2), c2 = await chat(B, 2), c3 = await chat(B, 2);
+record('chat quota counts up to its limit and stops', c1.allowed && c2.allowed && c2.used === 2 && c3.allowed === false && c3.used === 2, JSON.stringify([c1, c2, c3]));
+const afterChat = await take(B, 50);   // B used 3 plans above, then 2 chat messages: the next plan is the 4th, not the 6th
+record('chat messages do not use up AI plans', afterChat.used === 4, JSON.stringify(afterChat));
+record('a caller cannot raise the chat limit past 200', (await chat(C, 100000)).max === 200);
+record('chat usage table is not readable directly', (await count(B, `select 1 from public.ai_chat_usage`)) === 0);
+await expectError('chat usage table cannot be edited directly', B, `insert into public.ai_chat_usage (user_id, day, count) values ($1, current_date, -100)`, [B]);
 
 // ---------------------------------------------------------------- account deletion
 await db.exec('reset role');
